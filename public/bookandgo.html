@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d261c" />
+  <meta name="robots" content="index, follow" />
+  <title id="pageTitle">Book&amp;Go — Aerodromski transferi Beograd | Fiksne cene</title>
+  <meta
+    id="pageDesc"
+    name="description"
+    content="Privatni prevoz do i od aerodroma Nikola Tesla u Beogradu. Fiksne cene po zonama, 0–24 dostupnost, plaćanje gotovinom, karticom, IPS QR ili SEF."
+  />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preload" as="image" href="/images/hero-nikola-tesla.webp" type="image/webp" fetchpriority="high" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Book&amp;Go" />
+  <meta property="og:title" content="Book&amp;Go — Aerodromski transferi Beograd | Fiksne cene" />
+  <meta property="og:description" content="Privatni prevoz do i od Terminala 2 aerodroma Nikola Tesla po fiksnim cenama po zonama, od vrata do vrata 0–24." />
+  <meta property="og:image" content="/images/og-bookandgo.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Book&amp;Go — Aerodromski transferi Beograd | Fiksne cene" />
+  <meta name="twitter:description" content="Privatni prevoz do i od Terminala 2 aerodroma Nikola Tesla po fiksnim cenama po zonama, od vrata do vrata 0–24." />
+  <meta name="twitter:image" content="/images/og-bookandgo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      --green-deep: #081912;
+      --green-dark: #0d261c;
+      --green-mid: #153a2b;
+      --ink: #13211b;
+      --muted: #5a6b63;
+      --gold: #ffd43b;
+      --gold-light: #ffe270;
+      --gold-soft: #fff5c9;
+      --gold-ink: #6a4f00;
+      --gold-accent: #9e7b00;
+      --line: #dfe7e2;
+      --paper: #f4f7f5;
+      --white: #ffffff;
+      --wa: #189b52;
+      --viber: #6b56a3;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--white);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font: inherit; }
+    h1, h2, h3, h4, .font-display { font-family: "Manrope", "DM Sans", sans-serif; }
+    .wrap { width: min(1180px, calc(100% - 36px)); margin: 0 auto; }
+
+    /* Top utility bar */
+    .topbar {
+      background: var(--green-deep);
+      color: #c8dad2;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(255, 212, 59, 0.15);
+    }
+    .topbar-inner {
+      min-height: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+      flex-wrap: wrap;
+    }
+    .topbar-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .topbar-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .topbar a:hover { color: var(--gold); }
+    .social-mini {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .lang-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 212, 59, 0.25);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .lang-btn {
+      border: 0;
+      background: transparent;
+      color: #dce8e2;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+    .lang-btn.active {
+      background: var(--gold);
+      color: var(--green-dark);
+    }
+
+    /* Sticky Header */
+    header {
+      height: 70px;
+      background: rgba(13, 38, 28, 0.96);
+      color: var(--white);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 212, 59, 0.15);
+    }
+    .nav-bar {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font: 800 20px/1 "Manrope", sans-serif;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--gold);
+      color: var(--green-dark);
+      display: grid;
+      place-items: center;
+      transform: rotate(-6deg);
+    }
+    .brand span span { color: var(--gold); }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #dce8e2;
+    }
+    nav a:hover { color: var(--gold); }
+    .nav-cta {
+      background: var(--gold);
+      color: var(--green-dark);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .nav-cta:hover { background: var(--gold-light); }
+    .menu-btn {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 212, 59, 0.35);
+      background: transparent;
+      color: var(--gold);
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .mobile-menu {
+      display: none;
+      background: var(--green-dark);
+      border-top: 1px solid rgba(255, 212, 59, 0.15);
+      padding: 14px 20px 18px;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a { padding: 6px 0; font-size: 14px; font-weight: 600; color: #e6f0eb; }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      background: #121614;
+      color: var(--white);
+      padding: 72px 0 80px;
+      min-height: 660px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 42%;
+      opacity: 1;
+    }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.58) 0%, rgba(0, 0, 0, 0.18) 48%, rgba(0, 0, 0, 0) 100%),
+        linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0%, rgba(0, 0, 0, 0) 55%);
+    }
+    .hero-grid {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .hero h1, .hero .hero-copy, .hero .eyebrow, .hero .hero-points {
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.72);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .eyebrow::before {
+      content: "";
+      width: 28px;
+      height: 2px;
+      background: var(--gold);
+    }
+    h1 {
+      font-size: clamp(36px, 4.4vw, 56px);
+      font-weight: 800;
+      line-height: 1.07;
+      letter-spacing: -0.025em;
+      margin: 16px 0 18px;
+    }
+    h1 span { color: var(--gold); }
+    .hero-copy {
+      color: #e6f0eb;
+      font-size: 17px;
+      line-height: 1.65;
+      max-width: 540px;
+      margin: 0 0 26px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+    .btn-primary {
+      background: var(--gold);
+      color: var(--green-dark);
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 28px rgba(255, 212, 59, 0.25);
+    }
+    .btn-primary:hover { background: var(--gold-light); }
+    .btn-wa {
+      background: var(--wa);
+      color: var(--white);
+      padding: 13px 20px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 15px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hero-points {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 22px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #f1f7f4;
+    }
+    .hero-point {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tick {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(255, 212, 59, 0.22);
+      color: var(--gold);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Booking Card */
+    .booking-card {
+      background: var(--white);
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 212, 59, 0.35);
+    }
+    .booking-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .booking-head h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+    .booking-sub {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dir-switch {
+      display: inline-flex;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 4px;
+      gap: 4px;
+    }
+    .dir-btn {
+      border: 0;
+      background: transparent;
+      color: #52645c;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dir-btn.active {
+      background: var(--green-dark);
+      color: var(--gold);
+    }
+    .route-box {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+    .field-lbl {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      color: #52645c;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    .input {
+      width: 100%;
+      background: var(--white);
+      border: 1px solid #d5dfd9;
+      border-radius: 9px;
+      padding: 9px 11px;
+      font-size: 14px;
+      color: var(--ink);
+      outline: none;
+    }
+    .input:focus {
+      border-color: #c99f08;
+      box-shadow: 0 0 0 3px rgba(255, 212, 59, 0.28);
+    }
+    .autocomplete-wrap { position: relative; }
+    .suggestions-list {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: var(--white);
+      border: 1px solid #d5dfd9;
+      border-radius: 11px;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.14);
+      z-index: 40;
+      max-height: 220px;
+      overflow-y: auto;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .suggestions-list button {
+      width: 100%;
+      border: 0;
+      border-bottom: 1px solid #f0f4f2;
+      background: transparent;
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 13px;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .suggestions-list button:hover { background: #fffdf2; }
+    .airport-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      margin-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .airport-row.top-row {
+      padding-top: 0;
+      margin-top: 0;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+      border-top: 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .airport-locked {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+    .swap-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid #d5dfd9;
+      background: var(--white);
+      color: var(--green-dark);
+      cursor: pointer;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .swap-btn:hover { background: var(--gold); border-color: var(--gold); }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .extras-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 0;
+      background: var(--paper);
+      color: var(--green-dark);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .extras-panel {
+      display: none;
+      padding-top: 10px;
+      margin-bottom: 12px;
+      border-top: 1px solid var(--line);
+      flex-direction: column;
+      gap: 10px;
+    }
+    .extras-panel.open { display: flex; }
+    .cash-note {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--wa);
+      background: #eef9f2;
+      border: 1px solid rgba(24, 155, 82, 0.2);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 0;
+    }
+    .error-box {
+      display: none;
+      font-size: 12px;
+      font-weight: 600;
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      border-radius: 8px;
+      padding: 8px 11px;
+      margin-bottom: 10px;
+    }
+    .error-box.show { display: block; }
+    .calc-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 18px;
+      background: var(--gold);
+      color: var(--green-dark);
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow: 0 10px 24px rgba(255, 212, 59, 0.28);
+    }
+    .calc-btn:hover { background: var(--gold-light); }
+    .calc-btn:disabled { opacity: 0.7; cursor: wait; }
+
+    /* Step 2 Result & Contact */
+    .result-section {
+      display: none;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 2px solid rgba(13, 38, 28, 0.14);
+    }
+    .result-section.show { display: block; }
+    .price-panel {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .price-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .big-price {
+      font-family: "Manrope", sans-serif;
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--green-dark);
+      line-height: 1.1;
+    }
+    .eur-sub { font-size: 14px; font-weight: 700; color: #4f6259; }
+    .zone-pill {
+      display: inline-block;
+      background: var(--gold);
+      color: var(--green-dark);
+      font-family: "Manrope", sans-serif;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 5px 11px;
+      border-radius: 8px;
+    }
+    .route-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: 12px;
+      font-weight: 600;
+      padding-top: 10px;
+      margin-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+    .zone-explain {
+      font-size: 12px;
+      color: #394a42;
+      line-height: 1.55;
+      margin: 8px 0 0;
+    }
+    .wa-submit-btn {
+      width: 100%;
+      border: 0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: var(--wa);
+      color: var(--white);
+      font-weight: 800;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 10px 24px rgba(24, 155, 82, 0.28);
+    }
+    .wa-submit-btn:hover { background: #148345; }
+    .viber-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .viber-submit-btn {
+      border: 0;
+      border-radius: 9px;
+      padding: 9px 14px;
+      background: var(--viber);
+      color: var(--white);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .viber-submit-btn:hover { background: #5c4892; }
+
+    /* Confirmation View ("Šta dalje?") */
+    .confirm-view { display: none; }
+    .confirm-view.show { display: block; }
+    .next-step-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 11px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      margin-bottom: 10px;
+    }
+    .next-step-card.highlight {
+      background: #fffdf2;
+      border-color: rgba(255, 212, 59, 0.65);
+    }
+    .next-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--green-dark);
+      color: var(--gold);
+      font-weight: 800;
+      font-size: 12px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .reset-btn {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 11px;
+      border: 1px solid rgba(13, 38, 28, 0.25);
+      background: var(--white);
+      color: var(--green-dark);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .reset-btn:hover { background: var(--paper); }
+    .disclaimer {
+      font-size: 11px;
+      color: #6a7a72;
+      margin: 10px 0 0;
+    }
+
+    /* Trust Strip & Sections */
+    .trust-strip {
+      background: var(--white);
+      border-bottom: 1px solid var(--line);
+      padding: 16px 0;
+    }
+    .trust-inner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px 24px;
+      font-size: 14px;
+    }
+    .sec { padding: 68px 0; }
+    .sec.paper { background: var(--paper); }
+    .sec.bordered { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .kicker {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-accent);
+      margin: 0 0 8px;
+    }
+    .sec-title {
+      font-size: clamp(28px, 3.3vw, 40px);
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--green-dark);
+      margin: 0 0 12px;
+    }
+    .sec-intro {
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.65;
+      margin: 0;
+    }
+    .center-head { text-align: center; max-width: 680px; margin: 0 auto; }
+
+    /* Zones Grid */
+    .zones-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-top: 38px;
+    }
+    .zone-card {
+      text-align: left;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .zone-card:hover { transform: translateY(-4px); border-color: #c99f08; }
+    .zone-card.featured {
+      background: linear-gradient(180deg, #fffdf2 0%, #ffffff 100%);
+      border-color: var(--gold);
+    }
+    .zone-price { font-size: 30px; font-weight: 800; color: var(--green-dark); }
+    .included-bar {
+      margin-top: 20px;
+      background: linear-gradient(90deg, var(--green-dark), var(--green-mid));
+      color: var(--white);
+      border-radius: 16px;
+      padding: 18px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Grids */
+    .cols-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 38px;
+    }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .card.white { background: var(--white); }
+
+    .pickup-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 36px;
+      align-items: stretch;
+    }
+    .timeline-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 15px;
+      margin-bottom: 12px;
+    }
+    .photo-box {
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--green-dark);
+      min-height: 320px;
+      display: flex;
+    }
+    .photo-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    .why-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 16px;
+      margin-top: 38px;
+    }
+    .span-3 { grid-column: span 3; }
+    .span-2 { grid-column: span 2; }
+
+    .dark-sec {
+      background: linear-gradient(135deg, var(--green-dark), var(--green-mid));
+      color: var(--white);
+      padding: 68px 0;
+    }
+    .veh-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 38px;
+      align-items: center;
+    }
+
+    /* FAQ */
+    .faq-item {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .faq-q {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      padding: 16px 20px;
+      font-family: "Manrope", sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--green-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+    }
+    .faq-a {
+      display: none;
+      padding: 0 20px 16px;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+      border-top: 1px solid var(--paper);
+      padding-top: 12px;
+    }
+    .faq-item.open .faq-a { display: block; }
+
+    /* Final CTA & Footer */
+    .cta-band {
+      background: var(--gold-soft);
+      border-top: 1px solid rgba(201, 159, 8, 0.25);
+      padding: 48px 0;
+    }
+    .cta-flex {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    footer {
+      background: var(--green-deep);
+      color: var(--white);
+      padding: 48px 0 36px;
+    }
+    .foot-grid {
+      display: grid;
+      grid-template-columns: 1.5fr 0.9fr 1.1fr 1.1fr;
+      gap: 28px;
+    }
+    .foot-h {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin: 0 0 12px;
+    }
+    .foot-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+      color: #c2d2ca;
+    }
+    .foot-links a:hover { color: var(--gold); }
+    .foot-bottom {
+      border-top: 1px solid rgba(255, 212, 59, 0.15);
+      margin-top: 32px;
+      padding-top: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: #8ea399;
+    }
+
+    @media (max-width: 980px) {
+      nav, .nav-cta { display: none; }
+      .menu-btn { display: inline-grid; place-items: center; }
+      .hero-grid, .pickup-grid, .veh-grid, .foot-grid { grid-template-columns: 1fr; }
+      .zones-grid { grid-template-columns: 1fr 1fr; }
+      .cols-3 { grid-template-columns: 1fr; }
+      .span-3, .span-2 { grid-column: span 6; }
+    }
+    @media (max-width: 560px) {
+      .zones-grid, .grid-2 { grid-template-columns: 1fr; }
+      .social-mini { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Slim Utility Top Bar -->
+  <div class="topbar">
+    <div class="wrap topbar-inner">
+      <div class="topbar-group">
+        <span class="topbar-item" data-i18n="topAvail">Vožnje 0–24</span>
+        <span>·</span>
+        <span class="topbar-item" data-i18n="topCity">Beograd, Srbija</span>
+      </div>
+
+      <div class="topbar-group">
+        <div class="social-mini">
+          <a href="https://www.facebook.com/profile.php?id=61582466402301" target="_blank" rel="noopener noreferrer" title="Facebook">Facebook</a>
+          <span>·</span>
+          <a href="https://www.instagram.com/aerodromtransferibeograd?bqrl=aG1ua2o3NXR1ZXo4" target="_blank" rel="noopener noreferrer" title="Instagram">Instagram</a>
+        </div>
+        <a href="mailto:bookandgoservicenow@gmail.com" style="color:#c8dad2;font-weight:500;">bookandgoservicenow@gmail.com</a>
+        <a href="tel:+381614068182" style="font-weight:700;color:#e6f0eb;">+381 61 406 8182</a>
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" onclick="setLanguage('sr')">SR</button>
+          <button type="button" class="lang-btn" onclick="setLanguage('en')">EN</button>
+          <button type="button" class="lang-btn" onclick="setLanguage('ru')">RU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Header -->
+  <header>
+    <div class="wrap nav-bar">
+      <a href="#top" class="brand">
+        <span class="brand-mark">✈</span>
+        <span>Book<span>&amp;</span>Go</span>
+      </a>
+
+      <nav>
+        <a href="#kalkulator" data-i18n="navBooking">Rezervacija</a>
+        <a href="#cene" data-i18n="navPrices">Cenovnik</a>
+        <a href="#kako-radi" data-i18n="navHow">Kako radi</a>
+        <a href="#recenzije" data-i18n="navReviews">Recenzije</a>
+        <a href="#faq" data-i18n="navFaq">Pitanja</a>
+      </nav>
+
+      <a href="#kalkulator" class="nav-cta">
+        <span data-i18n="navCta">Izračunaj cenu</span> ↗
+      </a>
+
+      <button type="button" class="menu-btn" aria-label="Meni" onclick="toggleMobileMenu()">☰</button>
+    </div>
+
+    <div id="mobileMenu" class="mobile-menu">
+      <a href="#kalkulator" onclick="toggleMobileMenu()" data-i18n="navBooking">Rezervacija</a>
+      <a href="#cene" onclick="toggleMobileMenu()" data-i18n="navPrices">Cenovnik</a>
+      <a href="#kako-radi" onclick="toggleMobileMenu()" data-i18n="navHow">Kako radi</a>
+      <a href="#recenzije" onclick="toggleMobileMenu()" data-i18n="navReviews">Recenzije</a>
+      <a href="#faq" onclick="toggleMobileMenu()" data-i18n="navFaq">Pitanja</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero Section + Booking Calculator -->
+    <section class="hero">
+      <img
+        src="/images/hero-nikola-tesla.webp"
+        alt="Aerodrom Nikola Tesla Beograd — Terminal 2 u zalazak sunca"
+        width="1920"
+        height="1080"
+        fetchpriority="high"
+        decoding="async"
+        class="hero-bg"
+        onerror="this.style.display='none'"
+      />
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <div class="wrap hero-grid">
+        <div>
+          <div class="eyebrow" data-i18n="eyebrow">Beograd · Aerodrom Nikola Tesla · 0–24</div>
+          <h1>
+            <span data-i18n="heroTitleStart">Prevoz do/od </span>
+            <span data-i18n="heroTitleEm">aerodroma Beograd</span>
+          </h1>
+          <p class="hero-copy" data-i18n="heroCopy">
+            Privatni transfer putničkim vozilom do i od Terminala 2 aerodroma Nikola Tesla. Jasne fiksne cene po zonama, bez plaćanja unapred — plaćanje po završetku vožnje gotovinom, karticom, IPS QR kodom ili preko eFakture (SEF).
+          </p>
+          <div class="hero-actions">
+            <a href="#kalkulator" onclick="scrollToCalc(); return false;" class="btn-primary"><span data-i18n="heroBtnBook">Izračunaj cenu</span> ↗</a>
+            <a href="https://wa.me/381614068182?text=Pozdrav%20Book%26Go%2C%20zanima%20me%20aerodromski%20transfer%20u%20Beogradu." target="_blank" rel="noopener noreferrer" class="btn-wa">WhatsApp</a>
+            <a href="viber://chat?number=%2B381614068182&text=Pozdrav%20Book%26Go%2C%20zanima%20me%20aerodromski%20transfer%20u%20Beogradu." class="btn-wa" style="background:var(--viber);">Viber</a>
+          </div>
+          <div class="hero-points">
+            <span class="hero-point"><span class="tick">✓</span> <span data-i18n="hp1">Fiksne cene po zonama</span></span>
+            <span class="hero-point"><span class="tick">✓</span> <span data-i18n="hp2">Dostupnost 24/7</span></span>
+            <span class="hero-point"><span class="tick">✓</span> <span data-i18n="hp3">Gotovina, kartice, IPS QR i SEF</span></span>
+          </div>
+        </div>
+
+        <!-- Booking Card -->
+        <div id="kalkulator" class="booking-card">
+          <!-- Booking Form View -->
+          <div id="bookingFormView">
+            <div class="booking-head">
+              <div>
+                <h2 data-i18n="calcTitle">Rezervacija transfera</h2>
+                <p class="booking-sub" data-i18n="calcSub">Putničko vozilo · do 4 putnika</p>
+              </div>
+              <div class="dir-switch">
+                <button type="button" id="dirToBtn" class="dir-btn active" onclick="setDirection('to_airport')" data-i18n="dirToAirport">Do aerodroma</button>
+                <button type="button" id="dirFromBtn" class="dir-btn" onclick="setDirection('from_airport')" data-i18n="dirFromAirport">Od aerodroma</button>
+              </div>
+            </div>
+
+            <div class="route-box" id="routeBox"></div>
+
+            <div class="grid-2">
+              <div>
+                <label for="dateInput" class="field-lbl" data-i18n="lblDate">Datum</label>
+                <input id="dateInput" type="date" class="input" />
+              </div>
+              <div>
+                <label for="timeInput" class="field-lbl" data-i18n="lblTime">Vreme</label>
+                <input id="timeInput" type="time" value="10:00" class="input" />
+              </div>
+              <div>
+                <label for="passengersSelect" class="field-lbl" data-i18n="lblPassengers">Broj putnika (maks. 4)</label>
+                <select id="passengersSelect" class="input">
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                </select>
+              </div>
+              <div>
+                <label for="bagsSelect" class="field-lbl" data-i18n="lblBags">Komada prtljaga</label>
+                <select id="bagsSelect" class="input">
+                  <option value="0">0</option>
+                  <option value="1" selected>1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                </select>
+              </div>
+            </div>
+
+            <button type="button" class="extras-toggle" onclick="toggleExtras()">
+              <span id="extrasToggleText" data-i18n="extraToggleOpen">Opciono: dodatna adresa (+300 RSD), dečije sedište</span>
+              <span id="extrasArrow">▾</span>
+            </button>
+
+            <div id="extrasPanel" class="extras-panel">
+              <div>
+                <label for="extraStopsSelect" class="field-lbl" data-i18n="lblExtraStops">Dodatne adrese usput (+300 RSD po adresi)</label>
+                <select id="extraStopsSelect" class="input" onchange="onExtraStopsChange()">
+                  <option value="0" data-i18n="stop0">Bez dodatne adrese</option>
+                  <option value="1" data-i18n="stop1">1 dodatna adresa (+300 RSD)</option>
+                  <option value="2" data-i18n="stop2">2 dodatne adrese (+600 RSD)</option>
+                  <option value="3" data-i18n="stop3">3 dodatne adrese (+900 RSD)</option>
+                </select>
+              </div>
+              <div id="extraStopInputs"></div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="childSeatCheck" />
+                <span data-i18n="childSeat">Potrebno dečije sedište (besplatno)</span>
+              </label>
+              <p class="cash-note" data-i18n="cashOnlyNote">Plaćanje po završetku vožnje: gotovina, kartice, IPS QR ili eFaktura (SEF).</p>
+            </div>
+
+            <div id="step1Error" class="error-box"></div>
+
+            <button type="button" id="calcBtn" class="calc-btn" onclick="calculateFare()" data-i18n="calcBtn">Izračunaj cenu</button>
+
+            <!-- Step 2 Result & Contact -->
+            <div id="resultSection" class="result-section">
+              <div class="price-panel">
+                <div class="price-top">
+                  <div>
+                    <span class="field-lbl" data-i18n="resultHeading">Fiksna cena za vašu zonu</span>
+                    <div style="display:flex;align-items:baseline;gap:10px;margin-top:4px;">
+                      <strong id="bigPrice" class="big-price">2.500 RSD</strong>
+                      <span id="eurPrice" class="eur-sub">≈ 22 EUR</span>
+                    </div>
+                  </div>
+                  <div style="text-align:right;">
+                    <span id="zoneBadge" class="zone-pill">Vaša zona: Zona 1</span>
+                    <span style="display:block;font-size:12px;color:#52645c;margin-top:4px;" data-i18n="oneWayLabel">u jednom smeru · do 4 putnika</span>
+                  </div>
+                </div>
+
+                <div class="route-meta">
+                  <span><span data-i18n="kmLabel">Ruta do Terminala 2</span>: <strong id="kmOut">—</strong></span>
+                  <span><span data-i18n="durationLabel">Procenjeno vreme</span>: <strong id="durOut">—</strong></span>
+                </div>
+                <p id="zoneExplainOut" class="zone-explain"></p>
+              </div>
+
+              <h3 style="margin:0 0 10px;font-size:14px;font-weight:800;color:var(--green-dark);" data-i18n="contactStepTitle">
+                Unesite podatke i završite rezervaciju
+              </h3>
+
+              <div class="grid-2">
+                <div>
+                  <label for="firstNameInput" class="field-lbl" data-i18n="lblFirstName">Ime</label>
+                  <input id="firstNameInput" type="text" class="input" data-ph="phFirstName" placeholder="Vaše ime" />
+                </div>
+                <div>
+                  <label for="lastNameInput" class="field-lbl" data-i18n="lblLastName">Prezime</label>
+                  <input id="lastNameInput" type="text" class="input" data-ph="phLastName" placeholder="Vaše prezime" />
+                </div>
+                <div>
+                  <label for="phoneInput" class="field-lbl" data-i18n="lblPhone">Broj telefona</label>
+                  <input id="phoneInput" type="tel" class="input" placeholder="+381 6..." />
+                </div>
+                <div>
+                  <label for="flightInput" class="field-lbl" data-i18n="lblFlight">Broj leta (opciono)</label>
+                  <input id="flightInput" type="text" class="input" placeholder="Npr. JU 123" />
+                </div>
+              </div>
+
+              <div id="step2Error" class="error-box"></div>
+
+              <button type="button" class="wa-submit-btn" onclick="completeBooking('whatsapp')">
+                <span data-i18n="waPrimaryBtn">Zakaži preko WhatsApp-a</span>
+              </button>
+
+              <div class="viber-row">
+                <span style="font-size:12px;color:var(--muted);" data-i18n="viberAltHint">Nemate WhatsApp? Izaberite Viber potvrdu:</span>
+                <button type="button" class="viber-submit-btn" onclick="completeBooking('viber')" data-i18n="viberSecondaryBtn">
+                  Zakaži preko Vibera
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3 In-Page Confirmation ("Šta dalje?") -->
+          <div id="confirmView" class="confirm-view">
+            <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;">
+              <div style="width:40px;height:40px;border-radius:11px;background:#e7f7ee;color:var(--wa);display:grid;place-items:center;font-weight:800;font-size:20px;flex-shrink:0;">✓</div>
+              <div>
+                <h2 style="margin:0;font-size:19px;font-weight:800;color:var(--green-dark);" data-i18n="confirmTitle">Zahtev za rezervaciju je uspešno poslat</h2>
+                <div style="font-size:12px;margin-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                  <span style="color:#52645c;font-weight:600;" data-i18n="confirmChannelNote">Izabrani kanal za potvrdu:</span>
+                  <span id="chosenChannelBadge" style="display:inline-block;padding:3px 9px;border-radius:6px;color:#fff;font-weight:800;">WhatsApp</span>
+                  <span id="bookingRefBadge" style="display:none;font-size:11px;font-weight:700;color:#52645c;background:var(--paper);border:1px solid var(--line);padding:2px 8px;border-radius:6px;"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="price-panel" style="padding:12px 14px;font-size:12px;">
+              <div style="display:flex;justify-content:space-between;gap:10px;padding-bottom:6px;border-bottom:1px solid var(--line);">
+                <strong data-i18n="confirmSummaryRoute">Relacija</strong>
+                <span id="sumRoute" style="text-align:right;font-weight:700;"></span>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);">
+                <strong data-i18n="confirmSummaryDateTime">Termin</strong>
+                <span id="sumDateTime" style="font-weight:700;"></span>
+              </div>
+              <div style="display:flex;justify-content:space-between;gap:10px;padding-top:6px;">
+                <strong id="sumPriceLbl">Fiksna cena</strong>
+                <span id="sumPrice" style="font-weight:800;font-size:15px;"></span>
+              </div>
+            </div>
+
+            <p class="kicker" style="margin-bottom:8px;" data-i18n="confirmNextHeading">Šta dalje?</p>
+
+            <div class="next-step-card highlight">
+              <span class="next-num">1</span>
+              <div>
+                <strong style="display:block;font-size:14px;color:var(--green-dark);" data-i18n="next1Title">Očekujte potvrdu porukom do sat vremena</strong>
+                <p id="next1Desc" style="margin:4px 0 0;font-size:12px;color:#4b5d54;line-height:1.5;"></p>
+              </div>
+            </div>
+            <div class="next-step-card">
+              <span class="next-num">2</span>
+              <div>
+                <strong style="display:block;font-size:14px;color:var(--green-dark);" data-i18n="next2Title">Završna potvrda 30 do 45 min pre vožnje</strong>
+                <p style="margin:4px 0 0;font-size:12px;color:#4b5d54;line-height:1.5;" data-i18n="next2Desc">
+                  Javićemo vam se 30 do 45 minuta pre zakazane rezervacije da nam još jednom potvrdite polazak.
+                </p>
+              </div>
+            </div>
+            <div class="next-step-card">
+              <span class="next-num">3</span>
+              <div>
+                <strong style="display:block;font-size:14px;color:var(--green-dark);" data-i18n="next3Title">Plaćanje po završetku vožnje</strong>
+                <p id="next3Desc" style="margin:4px 0 0;font-size:12px;color:#4b5d54;line-height:1.5;"></p>
+              </div>
+            </div>
+
+            <button type="button" class="reset-btn" onclick="resetBooking()" data-i18n="newBookingBtn">↺ Nova rezervacija</button>
+          </div>
+
+          <p class="disclaimer" data-i18n="disclaimer">Cena je fiksna i plaća se po završetku vožnje (gotovina, kartica, IPS QR ili eFaktura / SEF).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust Strip -->
+    <div class="trust-strip">
+      <div class="wrap trust-inner">
+        <a href="https://share.google/A9c8PlfxRLxGcYTO7" target="_blank" rel="noopener noreferrer" style="font-weight:700;color:var(--green-dark);">
+          <span style="color:#f4b400;">★★★★★</span> 5,0 · <span style="color:var(--muted);font-weight:500;" data-i18n="trustReviewsLabel">Google recenzije</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Zone Pricing Section -->
+    <section id="cene" class="sec paper">
+      <div class="wrap">
+        <div class="center-head">
+          <p class="kicker" data-i18n="priceKicker">Bez skrivenih troškova</p>
+          <h2 class="sec-title" data-i18n="priceTitle">Fiksne cene prevoza po zonama, poznate unapred</h2>
+          <p class="sec-intro" data-i18n="priceIntro">Cena zavisi isključivo od zone u kojoj se vaša adresa nalazi — u jednom smeru, bez taksimetra i bez doplate za prtljag.</p>
+        </div>
+
+        <div class="zones-grid">
+          <button type="button" class="zone-card featured" onclick="scrollToCalc()">
+            <div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <span class="kicker" style="margin:0;" data-i18n="z1Label">Zona 1</span>
+                <span style="font-size:11px;font-weight:700;color:var(--gold-ink);" data-i18n="badgePop">Najčešće</span>
+              </div>
+              <h3 style="margin:0 0 20px;font-size:18px;color:var(--green-dark);" data-i18n="z1Title">Beograd do 25 km od aerodroma</h3>
+            </div>
+            <div>
+              <div class="zone-price">2.500 <span style="font-size:14px;color:var(--muted);">RSD</span></div>
+              <p style="font-size:12px;color:#4f6259;margin:4px 0 0;font-weight:700;">≈ 22 EUR · <span data-i18n="pOneWay">u jednom smeru · do 4 putnika</span></p>
+            </div>
+          </button>
+
+          <button type="button" class="zone-card" onclick="scrollToCalc()">
+            <div>
+              <span class="kicker" data-i18n="z2Label">Zona 2</span>
+              <h3 style="margin:8px 0 20px;font-size:18px;color:var(--green-dark);" data-i18n="z2Title">Preko 25 km do 30 km</h3>
+            </div>
+            <div>
+              <div class="zone-price">2.800 <span style="font-size:14px;color:var(--muted);">RSD</span></div>
+              <p style="font-size:12px;color:#4f6259;margin:4px 0 0;font-weight:700;">≈ 24 EUR · <span data-i18n="pOneWay">u jednom smeru · do 4 putnika</span></p>
+            </div>
+          </button>
+
+          <button type="button" class="zone-card" onclick="scrollToCalc()">
+            <div>
+              <span class="kicker" data-i18n="z3Label">Zona 3</span>
+              <h3 style="margin:8px 0 20px;font-size:18px;color:var(--green-dark);" data-i18n="z3Title">Preko 30 km do 35 km</h3>
+            </div>
+            <div>
+              <div class="zone-price">3.300 <span style="font-size:14px;color:var(--muted);">RSD</span></div>
+              <p style="font-size:12px;color:#4f6259;margin:4px 0 0;font-weight:700;">≈ 28 EUR · <span data-i18n="pOneWay">u jednom smeru · do 4 putnika</span></p>
+            </div>
+          </button>
+
+          <button type="button" class="zone-card" onclick="scrollToCalc()">
+            <div>
+              <span class="kicker" data-i18n="z4Label">Zona 4+</span>
+              <h3 style="margin:8px 0 20px;font-size:18px;color:var(--green-dark);" data-i18n="z4Title">Preko 35 km od aerodroma</h3>
+            </div>
+            <div>
+              <div class="zone-price">3.500 <span style="font-size:14px;color:var(--muted);">RSD</span></div>
+              <p style="font-size:12px;color:#4f6259;margin:4px 0 0;font-weight:700;">≈ 30 EUR · <span data-i18n="pExtraKm">+ 75 RSD po započetom km</span></p>
+            </div>
+          </button>
+        </div>
+
+        <div class="included-bar">
+          <div style="display:flex;flex-wrap:wrap;gap:10px 24px;">
+            <span><span style="color:var(--gold);">✓</span> <span data-i18n="inc1">Standardni prtljag besplatno</span></span>
+            <span><span style="color:var(--gold);">✓</span> <span data-i18n="inc2">Dečije sedište bez doplate</span></span>
+            <span><span style="color:var(--gold);">+</span> <span data-i18n="inc3">Dodatna adresa usput: +300 RSD</span></span>
+          </div>
+          <div style="font-size:12px;color:#d6e5de;" data-i18n="inc4">Plaćanje na kraju vožnje: gotovina, kartice, IPS QR, SEF</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Booking Steps -->
+    <section id="kako-radi" class="sec">
+      <div class="wrap">
+        <div style="max-width:680px;">
+          <p class="kicker" data-i18n="stepsKicker">Tri jednostavna koraka</p>
+          <h2 class="sec-title" data-i18n="stepsTitle">Kako izgleda rezervacija transfera?</h2>
+          <p class="sec-intro" data-i18n="stepsIntro">Od unosa adrese do potvrđene vožnje u tri jasna koraka — bez registracije i bez plaćanja unapred.</p>
+        </div>
+
+        <div class="cols-3">
+          <div class="card">
+            <span style="font-size:30px;font-weight:800;color:#c99f08;">01</span>
+            <h3 style="margin:10px 0 8px;font-size:18px;color:var(--green-dark);" data-i18n="s1t">Unesite adresu i izračunajte fiksnu zonu</h3>
+            <p style="margin:0;font-size:14px;color:#52645c;line-height:1.6;" data-i18n="s1p">Izaberite smer do ili od Terminala 2, upišite adresu, datum, vreme, putnike i prtljag (uz opcione dodatne adrese ili dečije sedište) i kliknite „Izračunaj cenu“ da odmah vidite zonu i fiksnu cenu.</p>
+          </div>
+          <div class="card">
+            <span style="font-size:30px;font-weight:800;color:#c99f08;">02</span>
+            <h3 style="margin:10px 0 8px;font-size:18px;color:var(--green-dark);" data-i18n="s2t">Popunite kontakt i izaberite kanal potvrde</h3>
+            <p style="margin:0;font-size:14px;color:#52645c;line-height:1.6;" data-i18n="s2p">Upišite ime, prezime, broj telefona i broj leta, pa kliknite da li želite potvrdu preko WhatsApp-a ili Vibera — bez napuštanja sajta.</p>
+          </div>
+          <div class="card">
+            <span style="font-size:30px;font-weight:800;color:#c99f08;">03</span>
+            <h3 style="margin:10px 0 8px;font-size:18px;color:var(--green-dark);" data-i18n="s3t">Potvrda stiže na WhatsApp ili Viber sa detaljima</h3>
+            <p style="margin:0;font-size:14px;color:#52645c;line-height:1.6;" data-i18n="s3p">Na izabrani kanal (WhatsApp ili Viber) u roku od sat vremena stiže vam poruka sa potvrdom i svim informacijama vezanim za transfer.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Airport Pickup Timeline -->
+    <section class="sec paper bordered">
+      <div class="wrap pickup-grid">
+        <div>
+          <p class="kicker" data-i18n="pickupKicker">Na aerodromu Nikola Tesla</p>
+          <h2 class="sec-title" data-i18n="pickupTitle">Kako izgleda doček po sletanju?</h2>
+          <p class="sec-intro" style="margin-bottom:24px;" data-i18n="pickupIntro">Bez žurbe i lutanja po parkingu. Pratimo vaš broj leta i usklađujemo dolazak vozača sa stvarnim vremenom sletanja na Terminal 2.</p>
+
+          <div class="timeline-item"><span class="next-num">01</span><div><strong data-i18n="pk1t">Avion sleće</strong><p style="margin:4px 0 0;font-size:13px;color:var(--muted);" data-i18n="pk1p">Pratimo vaš let uživo i u skladu sa stvarnim vremenom sletanja organizujemo dolazak vozila.</p></div></div>
+          <div class="timeline-item"><span class="next-num">02</span><div><strong data-i18n="pk2t">Uključujete telefon</strong><p style="margin:4px 0 0;font-size:13px;color:var(--muted);" data-i18n="pk2p">Po sletanju dobijate poruku sa podacima o vozilu i uputstvom za susret.</p></div></div>
+          <div class="timeline-item"><span class="next-num">03</span><div><strong data-i18n="pk3t">Prtljag i pasoška kontrola</strong><p style="margin:4px 0 0;font-size:13px;color:var(--muted);" data-i18n="pk3p">Bez stresa i žurbe — razumno vreme za preuzimanje prtljaga uračunato je u dogovor.</p></div></div>
+          <div class="timeline-item"><span class="next-num">04</span><div><strong data-i18n="pk4t">Susret na Terminalu 2</strong><p style="margin:4px 0 0;font-size:13px;color:var(--muted);" data-i18n="pk4p">Nalazimo se na gornjem, odlaznom Terminalu 2 (ulazi 2, 3, 4 i 5).</p></div></div>
+          <div class="timeline-item"><span class="next-num">05</span><div><strong data-i18n="pk5t">Direktna vožnja do adrese</strong><p style="margin:4px 0 0;font-size:13px;color:var(--muted);" data-i18n="pk5p">Pomoć oko kofera i direktna privatna vožnja od vrata do vrata putničkim vozilom.</p></div></div>
+        </div>
+
+        <div class="photo-box">
+          <img src="/images/arrivals-pickup.webp" alt="Doček putnika na Terminalu 2 aerodroma Nikola Tesla" width="1200" height="896" loading="lazy" decoding="async" onerror="this.style.display='none'" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Vehicle Showcase -->
+    <section class="dark-sec">
+      <div class="wrap veh-grid">
+        <div>
+          <p class="kicker" style="color:var(--gold);" data-i18n="vehKicker">Putnička vozila</p>
+          <h2 class="sec-title" style="color:var(--white);" data-i18n="vehTitle">Udobno putovanje putničkim vozilom</h2>
+          <p style="color:#d5e2dc;font-size:16px;line-height:1.65;margin-bottom:22px;" data-i18n="vehCopy">
+            Book&Go organizuje privatni transfer isključivo urednim, klimatizovanim putničkim vozilima za najviše četiri putnika. Ukoliko nosite više ili kabast prtljag, navedite tačan broj komada prtljaga.
+          </p>
+          <div style="display:flex;flex-wrap:wrap;gap:14px 24px;font-size:14px;font-weight:600;color:var(--gold-light);">
+            <span data-i18n="vb1">• Putnička vozila (do 4 putnika)</span>
+            <span data-i18n="vb2">• Klima uređaj</span>
+            <span data-i18n="vb3">• Dečije sedište na zahtev</span>
+          </div>
+        </div>
+
+        <div class="photo-box" style="border-color:rgba(255,212,59,0.3);aspect-ratio:16/10;min-height:auto;">
+          <img src="/images/sedan-fleet.webp" alt="Book&Go putničko vozilo za aerodromski transfer" width="1200" height="670" loading="lazy" decoding="async" onerror="this.style.display='none'" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Google Reviews -->
+    <section id="recenzije" class="sec">
+      <div class="wrap">
+        <div class="center-head">
+          <p class="kicker" data-i18n="revKicker">Google recenzije</p>
+          <h2 class="sec-title" data-i18n="revTitle">Šta kažu naši putnici</h2>
+          <p class="sec-intro" data-i18n="revIntro">Iskustva putnika koji su koristili Book&Go aerodromski transfer u Beogradu.</p>
+        </div>
+
+        <div class="cols-3">
+          <article class="card white">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Marko P.</strong>
+              <span style="color:#f4b400;">★★★★★</span>
+            </div>
+            <p style="margin:0;font-size:14px;color:#394a42;line-height:1.6;">„Sve po dogovoru, vozač stigao 10 minuta ranije, auto uredan i čist. Preporuka za prevoz do aerodroma!“</p>
+          </article>
+          <article class="card white">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Jelena S.</strong>
+              <span style="color:#f4b400;">★★★★★</span>
+            </div>
+            <p style="margin:0;font-size:14px;color:#394a42;line-height:1.6;">„Brza komunikacija preko WhatsApp-a, jasna cena unapred i besplatno dečije sedište. Putovali smo bez ikakvog stresa.“</p>
+          </article>
+          <article class="card white">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+              <strong>Nikola D.</strong>
+              <span style="color:#f4b400;">★★★★★</span>
+            </div>
+            <p style="margin:0;font-size:14px;color:#394a42;line-height:1.6;">„Tačni, ljubazni i korektna cena bez skrivenih troškova. Definitivno koristim Book&Go ponovo.“</p>
+          </article>
+        </div>
+
+        <div style="text-align:center;margin-top:28px;">
+          <a
+            href="https://share.google/A9c8PlfxRLxGcYTO7"
+            target="_blank"
+            rel="noopener noreferrer"
+            style="display:inline-flex;align-items:center;gap:8px;border:1px solid var(--green-dark);color:var(--green-dark);padding:11px 20px;border-radius:11px;font-weight:800;font-size:14px;"
+          >
+            <span data-i18n="revBtn">Pogledaj sve Google recenzije</span> ↗
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="sec paper bordered">
+      <div class="wrap" style="max-width:840px;">
+        <div class="center-head" style="margin-bottom:32px;">
+          <p class="kicker" data-i18n="faqKicker">Korisne informacije</p>
+          <h2 class="sec-title" data-i18n="faqTitle">Česta pitanja</h2>
+        </div>
+
+        <div id="faqList"></div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="cta-band">
+      <div class="wrap cta-flex">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:26px;color:var(--green-dark);" data-i18n="ctaTitle">Spremni za polazak? Proverite svoju zonu i fiksnu cenu.</h2>
+          <p style="margin:0;font-size:15px;color:#595024;" data-i18n="ctaCopy">Unesite adresu, izaberite WhatsApp ili Viber potvrdu i platite po završetku vožnje — gotovinom, karticom, IPS QR kodom ili preko eFakture (SEF).</p>
+        </div>
+        <a href="#kalkulator" style="background:var(--green-dark);color:var(--gold);padding:14px 24px;border-radius:12px;font-weight:800;font-size:15px;">
+          <span data-i18n="ctaBtn">Izračunaj cenu</span> ↗
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <div class="wrap">
+      <div class="foot-grid">
+        <div>
+          <a href="#top" class="brand"><span class="brand-mark">✈</span><span>Book<span>&amp;</span>Go</span></a>
+          <p style="color:#b7c8c0;font-size:14px;line-height:1.6;margin:12px 0 0;" data-i18n="footBrand">
+            Privatni aerodromski transferi putničkim vozilima u Beogradu. Fiksne cene po zonama, od vrata do vrata.
+          </p>
+        </div>
+        <div>
+          <h4 class="foot-h" data-i18n="footLinks">Brzi linkovi</h4>
+          <div class="foot-links">
+            <a href="#kalkulator" data-i18n="navBooking">Rezervacija</a>
+            <a href="#cene" data-i18n="navPrices">Cenovnik</a>
+            <a href="#kako-radi" data-i18n="navHow">Kako radi</a>
+            <a href="#recenzije" data-i18n="navReviews">Recenzije</a>
+            <a href="#faq" data-i18n="navFaq">Pitanja</a>
+          </div>
+        </div>
+        <div>
+          <h4 class="foot-h" data-i18n="footContact">Kontakt i rezervacije</h4>
+          <div class="foot-links">
+            <div style="display:flex;gap:10px;align-items:center;">
+              <a href="https://wa.me/381614068182?text=Pozdrav%20Book%26Go%2C%20zanima%20me%20aerodromski%20transfer%20u%20Beogradu." target="_blank" rel="noopener noreferrer" style="color:#7ee2a8;font-weight:700;">WhatsApp</a>
+              <span>·</span>
+              <a href="viber://chat?number=%2B381614068182&text=Pozdrav%20Book%26Go%2C%20zanima%20me%20aerodromski%20transfer%20u%20Beogradu." style="color:#c7b8f5;font-weight:700;">Viber</a>
+            </div>
+            <a href="tel:+381614068182" style="color:#fff;font-weight:700;">+381 61 406 8182</a>
+            <a href="mailto:bookandgoservicenow@gmail.com" style="color:#d7e5de;word-break:break-all;">bookandgoservicenow@gmail.com</a>
+            <span data-i18n="footAvail">Dostupnost 0–24 uz prethodni dogovor</span>
+          </div>
+        </div>
+        <div>
+          <h4 class="foot-h" data-i18n="footSocial">Pratite nas i recenzije</h4>
+          <div class="foot-links">
+            <a href="https://share.google/A9c8PlfxRLxGcYTO7" target="_blank" rel="noopener noreferrer">Google (5,0 ★)</a>
+            <a href="https://www.facebook.com/profile.php?id=61582466402301" target="_blank" rel="noopener noreferrer">Facebook</a>
+            <a href="https://www.instagram.com/aerodromtransferibeograd?bqrl=aG1ua2o3NXR1ZXo4" target="_blank" rel="noopener noreferrer">Instagram</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="foot-bottom">
+        <span>© <span id="yearOut"></span> Book&amp;Go. <span data-i18n="rights">Sva prava zadržana.</span></span>
+        <span data-i18n="footSub">Aerodromski transferi Beograd</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Belgrade Nikola Tesla Airport — Terminal 2 Departures curb roadway
+    const TERMINAL_2_COORDS = { lat: 44.8206, lng: 20.3063 };
+    const EUR_RATE = 116;
+
+    let currentLang = "sr";
+    let currentDirection = "to_airport";
+    let selectedCoords = null;
+    let selectedAddressLabel = "";
+    let computedTrip = null;
+    let debounceTimer = null;
+
+    const I18N = {
+      sr: {
+        airportLocked: "Aerodrom Nikola Tesla — Terminal 2 (Odlasci)",
+        lblPickup: "Polazna adresa",
+        lblDropoff: "Odredišna adresa",
+        phAddress: "Upišite ulicu i broj (npr. Bulevar Mihajla Pupina 10)",
+        extraToggleOpen: "Opciono: dodatna adresa (+300 RSD), dečije sedište",
+        extraToggleClose: "Sakrij opcione stavke",
+        calculatingBtn: "Određujem zonu i cenu...",
+        calcBtn: "Izračunaj cenu",
+        errFillStep1: "Molimo unesite adresu, datum i vreme vožnje.",
+        errPickAddress: "Nismo uspeli da pronađemo adresu. Upišite tačnu ulicu i grad (npr. Beograd).",
+        errFillStep2: "Molimo unesite ime, prezime i broj telefona za potvrdu.",
+        zonePrefix: "Vaša zona:",
+        zones: { z1: "Zona 1", z2: "Zona 2", z3: "Zona 3", z4: "Zona 4+" },
+        zoneExplainZ1: "Adresa pripada Zoni 1 (do 25 km, udaljenost {km} km) — važi fiksna cena od 2.500 RSD.",
+        zoneExplainZ2: "Adresa pripada Zoni 2 (preko 25 km do 30 km, udaljenost {km} km) — važi fiksna cena od 2.800 RSD.",
+        zoneExplainZ3: "Adresa pripada Zoni 3 (preko 30 km do 35 km, udaljenost {km} km) — važi fiksna cena od 3.300 RSD.",
+        zoneExplainZ4: "Adresa pripada Zoni 4+ (preko 35 km, udaljenost {km} km): osnovica 3.500 RSD + {extraKm} započetih km × 75 RSD ({extraKmRsd} RSD).",
+        extraStopPh: "Unesite dodatnu adresu #",
+        next1Desc: "Na vaš {channel} broj ({phone}) stiže poruka sa svim detaljima rezervacije (zona, ruta, fiksna cena i vreme polaska).",
+        next3Desc: "Cena od {price} RSD je fiksna — plaćate gotovinom, karticom, IPS QR kodom ili preko eFakture (SEF), bez plaćanja unapred.",
+        faqs: [
+          { q: "Kako funkcionišu zone i fiksne cene?", a: "Na osnovu vaše adrese određujemo kojoj zoni pripada do Terminala 2 aerodroma Nikola Tesla: Zona 1 (do 25 km) je 2.500 RSD, Zona 2 (25–30 km) 2.800 RSD, Zona 3 (30–35 km) 3.300 RSD, a Zona 4+ (preko 35 km) ima osnovicu 3.500 RSD + 75 RSD po započetom km." },
+          { q: "Šta se dešava nakon što kliknem na WhatsApp ili Viber zakazivanje?", a: "Vaša prijava je završena odmah na sajtu. Potvrdu sa svim detaljima rezervacije šaljemo vam na izabranu aplikaciju (WhatsApp ili Viber) do sat vremena, a 30–45 min pre polaska javljamo se za završnu potvrdu." },
+          { q: "Kako se plaća transfer?", a: "Plaćanje se vrši po završetku vožnje — gotovinom, platnim karticama, IPS QR kodom, kao i preko računa (eFaktura / SEF) za pravna lica. Cena je fiksna i nema plaćanja unapred." },
+          { q: "Koliko košta dodatna adresa usput?", a: "Svaka dodatna adresa (stajanje) na ruti doplaćuje se po 300 RSD." },
+          { q: "Da li raspolažete kombi vozilima za veće grupe?", a: "Ne, raspolažemo isključivo putničkim vozilima kapaciteta do 4 putnika." },
+          { q: "Da li se prtljag ili dečije sedište doplaćuju?", a: "Standardni prtljag i dečije sedište su potpuno besplatni." }
+        ]
+      },
+      en: {
+        airportLocked: "Belgrade Nikola Tesla Airport — Terminal 2 (Departures)",
+        lblPickup: "Pickup address",
+        lblDropoff: "Drop-off address",
+        phAddress: "Enter street and number (e.g. Kneza Miloša 10, Belgrade)",
+        extraToggleOpen: "Optional: extra address (+300 RSD), child seat",
+        extraToggleClose: "Hide optional extras",
+        calculatingBtn: "Checking zone and fare...",
+        calcBtn: "Calculate fare",
+        errFillStep1: "Please enter your address, date, and time.",
+        errPickAddress: "Could not find this address. Please enter street and city.",
+        errFillStep2: "Please enter your first name, last name, and phone number.",
+        zonePrefix: "Your zone:",
+        zones: { z1: "Zone 1", z2: "Zone 2", z3: "Zone 3", z4: "Zone 4+" },
+        zoneExplainZ1: "Address belongs to Zone 1 (up to 25 km, distance {km} km) — fixed fare 2,500 RSD.",
+        zoneExplainZ2: "Address belongs to Zone 2 (25 to 30 km, distance {km} km) — fixed fare 2,800 RSD.",
+        zoneExplainZ3: "Address belongs to Zone 3 (30 to 35 km, distance {km} km) — fixed fare 3,300 RSD.",
+        zoneExplainZ4: "Address belongs to Zone 4+ (over 35 km, distance {km} km): base 3,500 RSD + {extraKm} started km × 75 RSD ({extraKmRsd} RSD).",
+        extraStopPh: "Enter extra address #",
+        next1Desc: "We will send a {channel} message to {phone} with full reservation details (zone, route, fixed fare, and pickup time).",
+        next3Desc: "Your fare of {price} RSD is fixed — pay by cash, card, IPS QR code, or corporate e-invoice (SEF) with no advance prepayment.",
+        topAvail: "Rides 24/7", topCity: "Belgrade, Serbia", navBooking: "Booking", navPrices: "Pricing", navHow: "How it works", navReviews: "Reviews", navFaq: "FAQ", navCta: "Calculate fare",
+        eyebrow: "Belgrade · Nikola Tesla Airport · 24/7", heroTitleStart: "Belgrade ", heroTitleEm: "Airport Transfers",
+        heroCopy: "Private passenger-car transfer to and from Nikola Tesla Airport Terminal 2. Fixed zone pricing with no prepayment — pay at the end of the ride by cash, card, IPS QR code, or SEF e-invoice.",
+        heroBtnBook: "Calculate fare", hp1: "Fixed zone pricing", hp2: "24/7 availability", hp3: "Cash, card, IPS QR & SEF",
+        calcTitle: "Book your transfer", calcSub: "Passenger car · up to 4 guests", dirToAirport: "To the airport", dirFromAirport: "From the airport",
+        lblDate: "Date", lblTime: "Time", lblPassengers: "Passengers (max 4)", lblBags: "Luggage pieces",
+        lblExtraStops: "Extra addresses along the way (+300 RSD each)", stop0: "No extra address", stop1: "1 extra address (+300 RSD)", stop2: "2 extra addresses (+600 RSD)", stop3: "3 extra addresses (+900 RSD)",
+        childSeat: "Child seat required (free)", cashOnlyNote: "Pay at the end of the ride: cash, card, IPS QR code, or SEF e-invoice.",
+        resultHeading: "Fixed fare for your zone", oneWayLabel: "one way · up to 4 guests", kmLabel: "Route to Terminal 2", durationLabel: "Estimated time",
+        contactStepTitle: "Enter your details and finish booking", lblFirstName: "First name", lblLastName: "Last name", lblPhone: "Phone number", lblFlight: "Flight number (optional)",
+        waPrimaryBtn: "Book via WhatsApp", viberAltHint: "No WhatsApp? Choose Viber confirmation:", viberSecondaryBtn: "Book via Viber",
+        confirmTitle: "Booking request received", confirmChannelNote: "Selected confirmation channel:", confirmSummaryRoute: "Route", confirmSummaryDateTime: "Schedule",
+        confirmNextHeading: "What happens next?", next1Title: "Expect confirmation within 1 hour", next2Title: "Final check-in 30 to 45 min before pickup",
+        next2Desc: "We will contact you 30 to 45 minutes before the scheduled pickup to reconfirm your departure.", next3Title: "Payment after the ride",
+        newBookingBtn: "New booking", disclaimer: "Price is fixed and paid at the end of the ride (cash, card, IPS QR, or SEF e-invoice).",
+        trustReviewsLabel: "Google Reviews", trustNoPay: "Fixed zone pricing · Cash, card, IPS QR & e-invoice (SEF)",
+        priceKicker: "No hidden fees", priceTitle: "Fixed airport transfer fares by zone, known upfront",
+        priceIntro: "The fare depends solely on the zone your address belongs to — one way, no taximeter, and free standard luggage.",
+        badgePop: "Popular", z1Label: "Zone 1", z1Title: "Up to 25 km from airport", z2Label: "Zone 2", z2Title: "Over 25 km to 30 km",
+        z3Label: "Zone 3", z3Title: "Over 30 km to 35 km", z4Label: "Zone 4+", z4Title: "Over 35 km from airport",
+        pOneWay: "one way · up to 4 guests", pExtraKm: "+ 75 RSD per started km",
+        inc1: "Standard luggage free", inc2: "Free child seat", inc3: "Extra address stop: +300 RSD", inc4: "Pay after ride: cash, card, IPS QR, SEF e-invoice",
+        stepsKicker: "Three simple steps", stepsTitle: "How does booking a transfer work?", stepsIntro: "From entering your address to confirmed pickup in three clear steps — no account and no prepayment.",
+        s1t: "Enter address and check your fixed zone", s1p: "Choose direction to or from Terminal 2, enter your address, date, time, passengers, and bags (plus optional extra stops or child seat), and click Calculate fare.",
+        s2t: "Add contact details & pick confirmation app", s2p: "Enter your name, phone number, and flight number, then choose whether you prefer WhatsApp or Viber confirmation right on the page.",
+        s3t: "Confirmation arrives on WhatsApp or Viber with details", s3p: "Within 1 hour, you will receive a confirmation message on your chosen app (WhatsApp or Viber) with all information related to your transfer.",
+        pickupKicker: "At Nikola Tesla Airport", pickupTitle: "What does airport pickup look like?", pickupIntro: "We track your flight and align driver arrival with Terminal 2 landings.",
+        pk1t: "The plane lands", pk1p: "We track your flight live and schedule the vehicle arrival according to the actual landing time.", pk2t: "Switch on your phone", pk2p: "Upon landing, you receive a message with the vehicle details and meeting instructions.",
+        pk3t: "Baggage & passport control", pk3p: "Reasonable waiting time for baggage is included.", pk4t: "Meet at Terminal 2", pk4p: "We meet at the upper Departures level of Terminal 2 (entrances 2, 3, 4, and 5).",
+        pk5t: "Direct door-to-door ride", pk5p: "Private non-stop transfer straight to your address.",
+        vehKicker: "Passenger cars", vehTitle: "Comfortable travel by passenger car", vehCopy: "Book&Go operates private transfers exclusively with clean, air-conditioned passenger cars for up to 4 guests.",
+        vb1: "• Passenger cars (up to 4 guests)", vb2: "• Air conditioning", vb3: "• Child seat on request",
+        revKicker: "Google Reviews", revTitle: "What our passengers say", revIntro: "Feedback from travelers who rode with Book&Go in Belgrade.", revBtn: "View all Google reviews",
+        faqKicker: "Helpful info", faqTitle: "Frequently asked questions",
+        ctaTitle: "Ready to go? Check your zone and fixed fare.", ctaCopy: "Enter your address, choose WhatsApp or Viber confirmation, and pay after the ride by cash, card, IPS QR, or SEF e-invoice.", ctaBtn: "Calculate fare",
+        footBrand: "Private passenger-car airport transfers in Belgrade. Fixed zone pricing, door-to-door.", footLinks: "Quick links", footContact: "Contact & booking", footSocial: "Social & reviews", footAvail: "24/7 by prior arrangement", rights: "All rights reserved.", footSub: "Belgrade Airport Transfers",
+        faqs: [
+          { q: "How do zones and fixed fares work?", a: "Zone 1 (up to 25 km) is 2,500 RSD, Zone 2 (25–30 km) is 2,800 RSD, Zone 3 (30–35 km) is 3,300 RSD, and Zone 4+ (over 35 km) is 3,500 RSD + 75 RSD per started km." },
+          { q: "What happens after I click WhatsApp or Viber booking?", a: "Your request is completed right on the site. We send full confirmation details to WhatsApp or Viber within 1 hour, and reconfirm 30–45 minutes before pickup." },
+          { q: "How do I pay for the ride?", a: "You pay at the end of the ride — by cash, card, IPS QR code, or corporate e-invoice (SEF). The fare is fixed with no advance prepayment." }
+        ]
+      },
+      ru: {
+        airportLocked: "Аэропорт Никола Тесла — Терминал 2 (Вылет)",
+        lblPickup: "Адрес подачи",
+        lblDropoff: "Адрес назначения",
+        phAddress: "Введите улицу и дом (напр. Kneza Miloša 10, Beograd)",
+        extraToggleOpen: "Дополнительно: доп. адрес (+300 RSD), детское кресло",
+        extraToggleClose: "Скрыть доп. опции",
+        calculatingBtn: "Определяем зону и цену...",
+        calcBtn: "Рассчитать цену",
+        errFillStep1: "Пожалуйста, укажите адрес, дату и время поездки.",
+        errPickAddress: "Не удалось найти адрес. Уточните улицу и город.",
+        errFillStep2: "Пожалуйста, укажите имя, фамилию и номер телефона.",
+        zonePrefix: "Ваша зона:",
+        zones: { z1: "Зона 1", z2: "Зона 2", z3: "Зона 3", z4: "Зона 4+" },
+        zoneExplainZ1: "Адрес относится к Зоне 1 (до 25 км, расстояние {km} км) — фиксированная цена 2.500 RSD.",
+        zoneExplainZ2: "Адрес относится к Зоне 2 (от 25 до 30 км, расстояние {km} км) — фиксированная цена 2.800 RSD.",
+        zoneExplainZ3: "Адрес относится к Зоне 3 (от 30 до 35 км, расстояние {km} км) — фиксированная цена 3.300 RSD.",
+        zoneExplainZ4: "Адрес относится к Зоне 4+ (свыше 35 км, расстояние {km} км): база 3.500 RSD + {extraKm} нач. км × 75 RSD ({extraKmRsd} RSD).",
+        extraStopPh: "Дополнительный адрес #",
+        next1Desc: "На ваш {channel} ({phone}) придёт сообщение со всеми деталями бронирования (зона, маршрут, фиксированная цена и время подачи).",
+        next3Desc: "Цена {price} RSD фиксирована — оплата наличными, картой, IPS QR-кодом или по eFaktura (SEF), без предоплаты.",
+        topAvail: "Поездки 0–24", topCity: "Белград, Сербия", navBooking: "Бронирование", navPrices: "Цены", navHow: "Как это работает", navReviews: "Отзывы", navFaq: "Вопросы", navCta: "Рассчитать цену",
+        eyebrow: "Белград · Аэропорт Никола Тесла · 0–24", heroTitleStart: "Трансфер в/из ", heroTitleEm: "аэропорта Белграда",
+        heroCopy: "Индивидуальный трансфер на легковом автомобиле в Терминал 2 и обратно. Фиксированные цены по зонам, оплата после поездки наличными, картой, IPS QR-кодом или по eFaktura (SEF).",
+        heroBtnBook: "Рассчитать цену", hp1: "Фиксированные цены по зонам", hp2: "Доступно 24/7", hp3: "Наличные, карта, IPS QR и SEF",
+        calcTitle: "Заказ трансфера", calcSub: "Легковое авто · до 4 чел.", dirToAirport: "В аэропорт", dirFromAirport: "Из аэропорта",
+        lblDate: "Дата", lblTime: "Время", lblPassengers: "Пассажиры (макс. 4)", lblBags: "Места багажа",
+        lblExtraStops: "Дополнительные адреса по пути (+300 RSD каждый)", stop0: "Без доп. адреса", stop1: "1 доп. адрес (+300 RSD)", stop2: "2 доп. адреса (+600 RSD)", stop3: "3 доп. адреса (+900 RSD)",
+        childSeat: "Нужно детское кресло (бесплатно)", cashOnlyNote: "Оплата после поездки: наличные, карта, IPS QR-код или eFaktura (SEF).",
+        resultHeading: "Фиксированная цена для вашей зоны", oneWayLabel: "в одну сторону · до 4 чел.", kmLabel: "Маршрут до Терминала 2", durationLabel: "Время в пути",
+        contactStepTitle: "Введите данные и завершите заказ", lblFirstName: "Имя", lblLastName: "Фамилия", lblPhone: "Номер телефона", lblFlight: "Номер рейса (необязательно)",
+        waPrimaryBtn: "Заказать через WhatsApp", viberAltHint: "Нет WhatsApp? Выберите подтверждение в Viber:", viberSecondaryBtn: "Заказать через Viber",
+        confirmTitle: "Заявка на трансфер успешно принята", confirmChannelNote: "Выбранный канал подтверждения:", confirmSummaryRoute: "Маршрут", confirmSummaryDateTime: "Время",
+        confirmNextHeading: "Что дальше?", next1Title: "Ожидайте подтверждение в течение 1 часа", next2Title: "Повторное подтверждение за 30–45 мин до выезда",
+        next2Desc: "Мы свяжемся с вами за 30–45 минут до назначенного времени для финального подтверждения.", next3Title: "Оплата по завершении поездки",
+        newBookingBtn: "Новый заказ", disclaimer: "Цена фиксирована и оплачивается по завершении поездки (наличные, карта, IPS QR или eFaktura / SEF).",
+        trustReviewsLabel: "Отзывы Google", trustNoPay: "Фиксированные цены по зонам · Наличные, карта, IPS QR и eFaktura (SEF)",
+        priceKicker: "Без скрытых доплат", priceTitle: "Фиксированные цены по зонам, известные заранее",
+        priceIntro: "Стоимость зависит только от зоны вашего адреса — в одну сторону, без счётчика.",
+        badgePop: "Популярно", z1Label: "Зона 1", z1Title: "До 25 км от аэропорта", z2Label: "Зона 2", z2Title: "От 25 км до 30 км",
+        z3Label: "Зона 3", z3Title: "От 30 км до 35 км", z4Label: "Зона 4+", z4Title: "Свыше 35 км от аэропорта",
+        pOneWay: "в одну сторону · до 4 чел.", pExtraKm: "+ 75 RSD за начатый км",
+        inc1: "Стандартный багаж бесплатно", inc2: "Детское кресло бесплатно", inc3: "Доп. адрес по пути: +300 RSD", inc4: "Оплата после поездки: наличные, карта, IPS QR, SEF",
+        stepsKicker: "Три простых шага", stepsTitle: "Как проходит бронирование трансфера?", stepsIntro: "От ввода адреса до подтверждения в три шага.",
+        s1t: "Укажите адрес и узнайте фиксированную зону", s1p: "Выберите направление в/из Терминала 2, введите адрес, дату и время и нажмите «Рассчитать цену».",
+        s2t: "Укажите контакты и выберите мессенджер", s2p: "Введите имя, фамилию, телефон и номер рейса и нажмите WhatsApp или Viber — прямо на сайте.",
+        s3t: "Подтверждение придёт в WhatsApp или Viber с деталями", s3p: "В течение часа в выбранный мессенджер (WhatsApp или Viber) придёт подтверждение со всей информацией по трансферу.",
+        pickupKicker: "В аэропорту Никола Тесла", pickupTitle: "Как проходит встреча после прилёта?", pickupIntro: "Мы отслеживаем рейс и подстраиваем подачу к Терминалу 2.",
+        pk1t: "Самолёт приземляется", pk1p: "Мы отслеживаем ваш рейс в реальном времени и организуем подачу автомобиля по фактическому времени посадки.", pk2t: "Включаете телефон", pk2p: "После прилёта вы получаете сообщение с данными автомобиля и инструкцией по встрече.",
+        pk3t: "Багаж и контроль", pk3p: "Время на получение багажа учтено.", pk4t: "Встреча у Терминала 2", pk4p: "Встречаемся на верхнем уровне вылета Терминала 2 (входы 2, 3, 4 и 5).",
+        pk5t: "Прямая поездка до адреса", pk5p: "Поездка от двери до двери.",
+        vehKicker: "Легковые автомобили", vehTitle: "Комфортная поездка на легковом авто", vehCopy: "Индивидуальные трансферы на автомобилях с кондиционером до 4 пассажиров.",
+        vb1: "• Легковые авто (до 4 чел.)", vb2: "• Кондиционер", vb3: "• Детское кресло по запросу",
+        revKicker: "Отзывы Google", revTitle: "Что говорят наши пассажиры", revIntro: "Отзывы о поездках с Book&Go в Белграде.", revBtn: "Смотреть все отзывы Google",
+        faqKicker: "Полезная информация", faqTitle: "Частые вопросы",
+        ctaTitle: "Готовы к поездке? Проверьте свою зону и цену.", ctaCopy: "Введите адрес, выберите WhatsApp или Viber и оплатите после поездки — наличными, картой, IPS QR или по eFaktura (SEF).", ctaBtn: "Рассчитать цену",
+        footBrand: "Частные трансферы в аэропорт Белграда на легковых авто. Фиксированные цены по зонам.", footLinks: "Быстрые ссылки", footContact: "Контакты и бронь", footSocial: "Соцсети и отзывы", footAvail: "0–24 по договорённости", rights: "Все права защищены.", footSub: "Трансферы в аэропорт Белграда",
+        faqs: [
+          { q: "Как работают зоны и фиксированные цены?", a: "Зона 1 (до 25 км) — 2.500 RSD, Зона 2 (25–30 км) — 2.800 RSD, Зона 3 (30–35 км) — 3.300 RSD, Зона 4+ — 3.500 RSD + 75 RSD за начатый км." },
+          { q: "Что происходит после нажатия кнопки WhatsApp или Viber?", a: "Заявка оформляется сразу на сайте. В течение часа придёт подтверждение на выбранный мессенджер, а за 30–45 минут до выезда мы свяжемся для финального подтверждения." },
+          { q: "Как оплачивается поездка?", a: "Оплата производится по завершении поездки — наличными, банковской картой, через IPS QR-код или по безналичному расчёту (eFaktura / SEF) для компаний." }
+        ]
+      }
+    };
+
+    const SR_DEFAULTS = {};
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      SR_DEFAULTS[el.getAttribute("data-i18n")] = el.textContent;
+    });
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      document.documentElement.lang = lang;
+      document.querySelectorAll(".lang-btn").forEach((b) => {
+        b.classList.toggle("active", b.textContent.toLowerCase() === lang);
+      });
+
+      const dict = I18N[lang];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.getAttribute("data-i18n");
+        if (lang === "sr" && SR_DEFAULTS[key]) {
+          el.textContent = SR_DEFAULTS[key];
+        } else if (dict[key]) {
+          el.textContent = dict[key];
+        }
+      });
+
+      renderRouteBox();
+      renderFaqs();
+      if (computedTrip) updateFareDisplay();
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById("mobileMenu").classList.toggle("open");
+    }
+
+    function scrollToCalc() {
+      document.getElementById("kalkulator").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function setDirection(dir) {
+      currentDirection = dir;
+      document.getElementById("dirToBtn").classList.toggle("active", dir === "to_airport");
+      document.getElementById("dirFromBtn").classList.toggle("active", dir === "from_airport");
+      computedTrip = null;
+      document.getElementById("resultSection").classList.remove("show");
+      renderRouteBox();
+    }
+
+    function swapDirection() {
+      setDirection(currentDirection === "to_airport" ? "from_airport" : "to_airport");
+    }
+
+    function renderRouteBox() {
+      const box = document.getElementById("routeBox");
+      const d = I18N[currentLang];
+      const existingVal = document.getElementById("addressInput") ? document.getElementById("addressInput").value : selectedAddressLabel;
+
+      const addressBlock = `
+        <div class="autocomplete-wrap">
+          <label for="addressInput" class="field-lbl">${currentDirection === "to_airport" ? d.lblPickup : d.lblDropoff}</label>
+          <input id="addressInput" type="text" class="input" autocomplete="off" placeholder="${d.phAddress}" value="${existingVal.replace(/"/g, "&quot;")}" oninput="onAddressInput(this.value)" />
+          <ul id="suggestionsList" class="suggestions-list" style="display:none;"></ul>
+        </div>
+      `;
+
+      const airportBlock = `
+        <div class="airport-row ${currentDirection === "from_airport" ? "top-row" : ""}">
+          <div>
+            <span class="field-lbl">${currentDirection === "to_airport" ? d.lblDropoff : d.lblPickup}</span>
+            <span class="airport-locked">${d.airportLocked}</span>
+          </div>
+          <button type="button" class="swap-btn" onclick="swapDirection()" title="Zameni smer">⇅</button>
+        </div>
+      `;
+
+      box.innerHTML = currentDirection === "to_airport" ? addressBlock + airportBlock : airportBlock + addressBlock;
+    }
+
+    function toggleExtras() {
+      const panel = document.getElementById("extrasPanel");
+      const open = panel.classList.toggle("open");
+      document.getElementById("extrasToggleText").textContent = open ? I18N[currentLang].extraToggleClose : I18N[currentLang].extraToggleOpen;
+      document.getElementById("extrasArrow").textContent = open ? "▴" : "▾";
+    }
+
+    function onExtraStopsChange() {
+      const count = Number(document.getElementById("extraStopsSelect").value || 0);
+      const wrap = document.getElementById("extraStopInputs");
+      wrap.innerHTML = "";
+      for (let i = 1; i <= count; i++) {
+        const inp = document.createElement("input");
+        inp.type = "text";
+        inp.className = "input";
+        inp.style.marginBottom = "6px";
+        inp.placeholder = I18N[currentLang].extraStopPh + i;
+        wrap.appendChild(inp);
+      }
+      if (computedTrip) updateFareDisplay();
+    }
+
+    function onAddressInput(val) {
+      selectedCoords = null;
+      selectedAddressLabel = val;
+      computedTrip = null;
+      document.getElementById("resultSection").classList.remove("show");
+      document.getElementById("step1Error").classList.remove("show");
+
+      const list = document.getElementById("suggestionsList");
+      if (val.trim().length < 3) {
+        list.style.display = "none";
+        return;
+      }
+
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(async () => {
+        try {
+          const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=rs&limit=5&accept-language=${currentLang}&q=${encodeURIComponent(val.trim())}`;
+          const res = await fetch(url);
+          const items = await res.json();
+          if (!Array.isArray(items) || !items.length) {
+            list.style.display = "none";
+            return;
+          }
+          list.innerHTML = "";
+          items.forEach((item) => {
+            const li = document.createElement("li");
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = item.display_name;
+            btn.onclick = () => {
+              selectedCoords = { lat: Number(item.lat), lng: Number(item.lon) };
+              selectedAddressLabel = item.display_name;
+              document.getElementById("addressInput").value = item.display_name;
+              list.style.display = "none";
+            };
+            li.appendChild(btn);
+            list.appendChild(li);
+          });
+          list.style.display = "block";
+        } catch {
+          list.style.display = "none";
+        }
+      }, 320);
+    }
+
+    async function calculateFare() {
+      const errEl = document.getElementById("step1Error");
+      errEl.classList.remove("show");
+      const addr = document.getElementById("addressInput").value.trim();
+      const dateVal = document.getElementById("dateInput").value;
+      const timeVal = document.getElementById("timeInput").value;
+      const d = I18N[currentLang];
+
+      if (!addr || !dateVal || !timeVal) {
+        errEl.textContent = d.errFillStep1;
+        errEl.classList.add("show");
+        return;
+      }
+
+      const btn = document.getElementById("calcBtn");
+      btn.disabled = true;
+      btn.textContent = d.calculatingBtn;
+
+      try {
+        let coords = selectedCoords;
+        let resolvedLabel = addr;
+
+        if (!coords) {
+          const geoUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=rs&limit=1&q=${encodeURIComponent(addr)}`;
+          const geoRes = await fetch(geoUrl);
+          const geoData = await geoRes.json();
+          if (!Array.isArray(geoData) || !geoData.length) {
+            throw new Error("NO_ADDR");
+          }
+          coords = { lat: Number(geoData[0].lat), lng: Number(geoData[0].lon) };
+          resolvedLabel = geoData[0].display_name || addr;
+          selectedCoords = coords;
+          document.getElementById("addressInput").value = resolvedLabel;
+        }
+
+        const origin = currentDirection === "to_airport" ? coords : TERMINAL_2_COORDS;
+        const dest = currentDirection === "to_airport" ? TERMINAL_2_COORDS : coords;
+
+        const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${origin.lng},${origin.lat};${dest.lng},${dest.lat}?overview=false`;
+        const routeRes = await fetch(osrmUrl);
+        const routeData = await routeRes.json();
+        const route = routeData.routes && routeData.routes[0];
+        if (!route || typeof route.distance !== "number") {
+          throw new Error("NO_ROUTE");
+        }
+
+        const distanceKm = Math.round(route.distance / 100) / 10;
+        const durationMin = Math.max(1, Math.round(route.duration / 60));
+
+        computedTrip = { distanceKm, durationMin, resolvedLabel };
+        updateFareDisplay();
+
+        const resultEl = document.getElementById("resultSection");
+        resultEl.classList.add("show");
+        resultEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch {
+        errEl.textContent = d.errPickAddress;
+        errEl.classList.add("show");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = d.calcBtn;
+      }
+    }
+
+    function computeBreakdown(km, stopsCount) {
+      let zoneId = "z1", base = 2500, extraKm = 0, extraKmRsd = 0;
+      if (km <= 25) { zoneId = "z1"; base = 2500; }
+      else if (km <= 30) { zoneId = "z2"; base = 2800; }
+      else if (km <= 35) { zoneId = "z3"; base = 3300; }
+      else {
+        zoneId = "z4";
+        base = 3500;
+        extraKm = Math.ceil(km - 35 - 1e-8);
+        extraKmRsd = extraKm * 75;
+      }
+      const total = base + extraKmRsd + stopsCount * 300;
+      return { zoneId, total, eur: Math.round(total / EUR_RATE), extraKm, extraKmRsd, km };
+    }
+
+    function updateFareDisplay() {
+      if (!computedTrip) return;
+      const stopsCount = Number(document.getElementById("extraStopsSelect").value || 0);
+      const fb = computeBreakdown(computedTrip.distanceKm, stopsCount);
+      const d = I18N[currentLang];
+      const locale = currentLang === "en" ? "en-US" : "sr-RS";
+
+      document.getElementById("bigPrice").textContent = fb.total.toLocaleString(locale) + " RSD";
+      document.getElementById("eurPrice").textContent = "≈ " + fb.eur + " EUR";
+      document.getElementById("zoneBadge").textContent = d.zonePrefix + " " + d.zones[fb.zoneId];
+      document.getElementById("kmOut").textContent = fb.km.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " km";
+      document.getElementById("durOut").textContent = "~" + computedTrip.durationMin + " min";
+
+      const kmStr = fb.km.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      let explain = "";
+      if (fb.zoneId === "z1") explain = d.zoneExplainZ1.replace("{km}", kmStr);
+      else if (fb.zoneId === "z2") explain = d.zoneExplainZ2.replace("{km}", kmStr);
+      else if (fb.zoneId === "z3") explain = d.zoneExplainZ3.replace("{km}", kmStr);
+      else explain = d.zoneExplainZ4.replace("{km}", kmStr).replace("{extraKm}", fb.extraKm).replace("{extraKmRsd}", fb.extraKmRsd.toLocaleString(locale));
+      document.getElementById("zoneExplainOut").textContent = explain;
+      return fb;
+    }
+
+    async function completeBooking(channel) {
+      const first = document.getElementById("firstNameInput").value.trim();
+      const last = document.getElementById("lastNameInput").value.trim();
+      const phone = document.getElementById("phoneInput").value.trim();
+      const err2 = document.getElementById("step2Error");
+      const d = I18N[currentLang];
+
+      if (!first || !last || !phone) {
+        err2.textContent = d.errFillStep2;
+        err2.classList.add("show");
+        return;
+      }
+      err2.classList.remove("show");
+
+      const fb = updateFareDisplay();
+      const locale = currentLang === "en" ? "en-US" : "sr-RS";
+      const channelName = channel === "whatsapp" ? "WhatsApp" : "Viber";
+      const fromTxt = currentDirection === "to_airport" ? computedTrip.resolvedLabel : d.airportLocked;
+      const toTxt = currentDirection === "to_airport" ? d.airportLocked : computedTrip.resolvedLabel;
+      const stopsCount = Number(document.getElementById("extraStopsSelect").value || 0);
+      const stopInputs = Array.from(document.querySelectorAll("#extraStopInputs input")).map((i) => i.value.trim()).filter(Boolean);
+
+      let bookingId = "";
+      try {
+        const res = await fetch("/api/bookings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            channel,
+            lang: currentLang,
+            direction: currentDirection,
+            pickupAddress: fromTxt,
+            dropoffAddress: toTxt,
+            zoneLabel: d.zones[fb.zoneId],
+            distanceKm: fb.km,
+            totalRsd: fb.total,
+            approxEur: fb.eur,
+            date: document.getElementById("dateInput").value,
+            time: document.getElementById("timeInput").value,
+            passengers: Number(document.getElementById("passengersSelect").value || 1),
+            bags: Number(document.getElementById("bagsSelect").value || 0),
+            extraStopsCount: stopsCount,
+            extraAddresses: stopInputs,
+            childSeat: document.getElementById("childSeatCheck").checked,
+            flight: document.getElementById("flightInput").value.trim(),
+            firstName: first,
+            lastName: last,
+            phone
+          })
+        });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json && json.bookingId) {
+          bookingId = json.bookingId;
+        }
+      } catch {
+        // Allow local preview fallback when opened directly from file://
+      }
+
+      const badge = document.getElementById("chosenChannelBadge");
+      badge.textContent = channelName;
+      badge.style.background = channel === "whatsapp" ? "var(--wa)" : "var(--viber)";
+
+      const refBadge = document.getElementById("bookingRefBadge");
+      if (bookingId) {
+        refBadge.textContent = "#" + bookingId;
+        refBadge.style.display = "inline-block";
+      } else {
+        refBadge.style.display = "none";
+      }
+
+      document.getElementById("sumRoute").textContent = fromTxt + " → " + toTxt;
+      document.getElementById("sumDateTime").textContent = document.getElementById("dateInput").value + " · " + document.getElementById("timeInput").value;
+      document.getElementById("sumPrice").textContent = fb.total.toLocaleString(locale) + " RSD (≈ " + fb.eur + " EUR)";
+
+      document.getElementById("next1Desc").textContent = d.next1Desc.replace("{channel}", channelName).replace("{phone}", phone);
+      document.getElementById("next3Desc").textContent = d.next3Desc.replace("{price}", fb.total.toLocaleString(locale));
+
+      document.getElementById("bookingFormView").style.display = "none";
+      document.getElementById("confirmView").classList.add("show");
+      document.getElementById("kalkulator").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function resetBooking() {
+      document.getElementById("confirmView").classList.remove("show");
+      document.getElementById("bookingFormView").style.display = "block";
+      document.getElementById("resultSection").classList.remove("show");
+      computedTrip = null;
+    }
+
+    function renderFaqs() {
+      const list = document.getElementById("faqList");
+      const faqs = I18N[currentLang].faqs;
+      list.innerHTML = "";
+      faqs.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "faq-item" + (idx === 0 ? " open" : "");
+        div.innerHTML = `
+          <button type="button" class="faq-q" onclick="this.parentElement.classList.toggle('open')">
+            <span>${item.q}</span>
+            <span style="color:var(--gold-accent);">▾</span>
+          </button>
+          <div class="faq-a">${item.a}</div>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    // Init
+    (function init() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      document.getElementById("dateInput").value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById("dateInput").min = `${yyyy}-${mm}-${dd}`;
+      document.getElementById("yearOut").textContent = String(yyyy);
+      renderRouteBox();
+      renderFaqs();
+    })();
+  </script>
+</body>
+</html>

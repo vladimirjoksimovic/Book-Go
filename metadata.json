@@ -1,0 +1,6 @@
+{
+  "name": "Book&Go — Aerodromski transferi Beograd",
+  "description": "Book&Go — privatni aerodromski transferi putničkim vozilima do i od aerodroma Nikola Tesla u Beogradu. Jasne fiksne cene po zonama, 0–24 dostupnost i brza rezervacija putem WhatsApp-a ili Vibera.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
