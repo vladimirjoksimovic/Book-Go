@@ -7,7 +7,7 @@ import path from 'node:path';
 import express from 'express';
 import { registerBookingApiRoutes } from '../server.ts';
 import { AdminAuthVerifier } from '../server/adminAuth.ts';
-import { FirestoreBookingStore, loadFirebaseAppletConfig } from '../server/firestoreBookingStore.ts';
+import { FirestoreBookingStore } from '../server/firestoreBookingStore.ts';
 import { BookingOrchestrator } from '../server/notificationQueue.ts';
 import { NotificationService } from '../server/notificationService.ts';
 import { RoutePricingService } from '../server/routePricingService.ts';
@@ -494,7 +494,11 @@ async function main() {
   // =========================================================================
   const { publicKey, privateKey } = createTestRsaKeyPair();
   const kid = 'test-key-1';
-  const cfg = loadFirebaseAppletConfig();
+  const cfg = {
+    projectId: 'bookandgo-admin-audit-test',
+    firestoreDatabaseId: '(default)',
+    apiKey: 'test-admin-audit-api-key',
+  };
   const nowSec = Math.floor(Date.now() / 1000);
 
   const ownerToken = signTestJwt(privateKey, kid, {

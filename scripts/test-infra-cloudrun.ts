@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import http from 'node:http';
 import net from 'node:net';
 import path from 'node:path';
 import type { BookingPayload } from '../server/bookingTypes.ts';
@@ -99,6 +100,75 @@ async function waitForHealth(port: number, timeoutMs = 8000): Promise<void> {
     await new Promise((r) => setTimeout(r, 120));
   }
   throw new Error(`Server on port ${port} did not become healthy within ${timeoutMs}ms`);
+}
+
+async function startLocalMockOAuthTokenServer(): Promise<{
+  serviceAccountJson: string;
+  close: () => Promise<void>;
+}> {
+  const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
+    modulusLength: 2048,
+    publicKeyEncoding: { type: 'spki', format: 'pem' },
+    privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+  });
+
+  const server = http.createServer(async (req, res) => {
+    const chunks: Buffer[] = [];
+    for await (const c of req) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
+    const rawBody = Buffer.concat(chunks).toString('utf-8');
+
+    if (req.method === 'POST' && req.url === '/oauth2/token') {
+      const params = new URLSearchParams(rawBody);
+      const assertion = params.get('assertion') || '';
+      const parts = assertion.split('.');
+      if (parts.length !== 3) {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'invalid_grant' }));
+        return;
+      }
+      const verifier = crypto.createVerify('RSA-SHA256');
+      verifier.update(`${parts[0]}.${parts[1]}`);
+      verifier.end();
+      if (!verifier.verify(publicKey, Buffer.from(parts[2], 'base64url'))) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ error: 'invalid_signature' }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          access_token: 'mock-cloudrun-11p3-iam-token',
+          token_type: 'Bearer',
+          expires_in: 3600,
+        })
+      );
+      return;
+    }
+
+    res.writeHead(404, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ error: 'not_found' }));
+  });
+
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+  const addr = server.address();
+  if (!addr || typeof addr === 'string') {
+    server.close();
+    throw new Error('Failed to bind local mock OAuth2 token server');
+  }
+
+  const serviceAccountJson = JSON.stringify({
+    type: 'service_account',
+    project_id: 'bookandgo-ci-mock-sa',
+    private_key_id: 'ephemeral-ci-11p3-key',
+    private_key: privateKey,
+    client_email: 'ci-mock-sa@bookandgo-staging-example.iam.gserviceaccount.com',
+    token_uri: `http://127.0.0.1:${addr.port}/oauth2/token`,
+  });
+
+  return {
+    serviceAccountJson,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
 }
 
 async function runTests(): Promise<void> {
@@ -403,13 +473,21 @@ async function runTests(): Promise<void> {
   }
 
   // 7b. Real boot in STAGING mode: health, frontend HTML, forced noindex, robots/sitemap block, SIGTERM
+  // Uses local mock OAuth2 token server so non-GCP CI runners (without metadata.google.internal)
+  // can exercise real RS256 IAM token exchange on startup without crashing in processDueRetries().
+  const localOAuthMock = await startLocalMockOAuthTokenServer();
+  try {
   {
     const stgPort = await getFreePort();
     const child = spawn(process.execPath, [serverBundlePath], {
       cwd: ROOT,
       env: {
         PATH: process.env.PATH,
-        ...buildValidStagingEnv({ PORT: String(stgPort) }),
+        ...buildValidStagingEnv({
+          PORT: String(stgPort),
+          ENABLE_GCP_METADATA_AUTH: 'false',
+          GCP_SERVICE_ACCOUNT_JSON: localOAuthMock.serviceAccountJson,
+        }),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -472,7 +550,11 @@ async function runTests(): Promise<void> {
       cwd: ROOT,
       env: {
         PATH: process.env.PATH,
-        ...buildValidProductionEnv({ PORT: String(prodPort) }),
+        ...buildValidProductionEnv({
+          PORT: String(prodPort),
+          ENABLE_GCP_METADATA_AUTH: 'false',
+          GCP_SERVICE_ACCOUNT_JSON: localOAuthMock.serviceAccountJson,
+        }),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
@@ -539,6 +621,9 @@ async function runTests(): Promise<void> {
     } finally {
       if (child.exitCode === null) child.kill('SIGKILL');
     }
+  }
+  } finally {
+    await localOAuthMock.close();
   }
 
   // 8. Dockerfile, .dockerignore & .env.example static audit

@@ -131,14 +131,37 @@ function runTests(): void {
     assert.equal(prodBad.ok, false);
     assert.ok(prodBad.errors.filter((e) => e.includes('AI Studio')).length >= 3);
 
-    const devRes = validateRuntimeConfig({ APP_ENV: 'development' }, { projectRoot: ROOT });
-    assert.equal(devRes.ok, true, 'Development/AI Studio Preview backend config must remain valid');
-    assert.equal(devRes.config.firebase.source, 'firebase-applet-config.json');
+    const tmpDevRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'bookandgo-11f1-dev-'));
+    try {
+      fs.writeFileSync(
+        path.join(tmpDevRoot, 'firebase-applet-config.json'),
+        JSON.stringify(
+          {
+            projectId: AI_STUDIO_SANDBOX_FIREBASE_PROJECT_ID,
+            appId: `1:${AI_STUDIO_SANDBOX_PROJECT_NUMBER}:web:devfixture000000000000`,
+            apiKey: ['AIza', 'SyDevFixtureOnly0000000000000000000'].join(''),
+            authDomain: `${AI_STUDIO_SANDBOX_FIREBASE_PROJECT_ID}.firebaseapp.com`,
+            firestoreDatabaseId: `${AI_STUDIO_SANDBOX_DATABASE_PREFIX}fixture`,
+            storageBucket: `${AI_STUDIO_SANDBOX_FIREBASE_PROJECT_ID}.firebasestorage.app`,
+            messagingSenderId: AI_STUDIO_SANDBOX_PROJECT_NUMBER,
+          },
+          null,
+          2
+        ),
+        'utf-8'
+      );
 
-    const devFrontend = resolveFrontendFirebaseBuildConfig({}, { projectRoot: ROOT });
-    assert.equal(devFrontend.appEnv, 'development');
-    assert.equal(devFrontend.source, 'firebase-applet-config.json');
-    assert.equal(devFrontend.config.projectId, AI_STUDIO_SANDBOX_FIREBASE_PROJECT_ID);
+      const devRes = validateRuntimeConfig({ APP_ENV: 'development' }, { projectRoot: tmpDevRoot });
+      assert.equal(devRes.ok, true, 'Development/AI Studio Preview backend config must remain valid');
+      assert.equal(devRes.config.firebase.source, 'firebase-applet-config.json');
+
+      const devFrontend = resolveFrontendFirebaseBuildConfig({}, { projectRoot: tmpDevRoot });
+      assert.equal(devFrontend.appEnv, 'development');
+      assert.equal(devFrontend.source, 'firebase-applet-config.json');
+      assert.equal(devFrontend.config.projectId, AI_STUDIO_SANDBOX_FIREBASE_PROJECT_ID);
+    } finally {
+      fs.rmSync(tmpDevRoot, { recursive: true, force: true });
+    }
     console.log('  [PASS] 2. Production zadržava AI Studio zaštitu, a Development/AI Studio Preview ostaje funkcionalan');
   }
 

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import express from 'express';
 import { registerBookingApiRoutes } from '../server.ts';
+import { AdminAuthVerifier } from '../server/adminAuth.ts';
 import { FirestoreBookingStore } from '../server/firestoreBookingStore.ts';
 import { BookingOrchestrator } from '../server/notificationQueue.ts';
 import { NotificationService } from '../server/notificationService.ts';
@@ -175,10 +176,17 @@ async function createAuditHarness(opts: {
     diskFilePath: path.join(tmpDir, 'rate.json'),
   });
 
+  const adminAuthVerifier = new AdminAuthVerifier({
+    projectId: 'bookandgo-calc-audit-test',
+    firestoreStore,
+    certsProvider: async () => ({}),
+  });
+
   const app = express();
   app.use(express.json({ limit: '16kb' }));
   registerBookingApiRoutes(app, orchestrator, {
     firestoreStore,
+    adminAuthVerifier,
     routePricingService,
     rateLimiter,
     maxBookingsPerWindow: 200,

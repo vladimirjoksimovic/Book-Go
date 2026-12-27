@@ -1035,30 +1035,37 @@ async function runSecuritySuite() {
     // 3. NON-DESTRUCTIVE LIVE FIRESTORE READ-ONLY SECURITY PROBES
     // -----------------------------------------------------------------------
     console.log('\n=== 3. LIVE FIRESTORE READ-ONLY RULES VERIFICATION ===');
-    const liveCfg = loadFirebaseAppletConfig();
-    const liveCollections = [
-      'bookings/BG-000001',
-      'booking_notifications/ntf_probe',
-      'analytics_events/evt_probe',
-      'booking_idempotency/idem_0123456789abcdef',
-      'rate_limits/rl_probe',
-      'notification_queue/BG-000001',
-      'admins/probe_uid',
-    ];
-    for (const colPath of liveCollections) {
-      const probeUrl = `https://firestore.googleapis.com/v1/projects/${liveCfg.projectId}/databases/${liveCfg.firestoreDatabaseId}/documents/${colPath}?key=${encodeURIComponent(liveCfg.apiKey)}`;
-      const res = await fetch(probeUrl, { signal: AbortSignal.timeout(8000) });
-      assert.equal(
-        res.status,
-        403,
-        `Live Firestore MUST reject unauthenticated read of ${colPath} with 403, got ${res.status}`
+    const localAppletConfigPath = path.join(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(localAppletConfigPath)) {
+      const liveCfg = loadFirebaseAppletConfig();
+      const liveCollections = [
+        'bookings/BG-000001',
+        'booking_notifications/ntf_probe',
+        'analytics_events/evt_probe',
+        'booking_idempotency/idem_0123456789abcdef',
+        'rate_limits/rl_probe',
+        'notification_queue/BG-000001',
+        'admins/probe_uid',
+      ];
+      for (const colPath of liveCollections) {
+        const probeUrl = `https://firestore.googleapis.com/v1/projects/${liveCfg.projectId}/databases/${liveCfg.firestoreDatabaseId}/documents/${colPath}?key=${encodeURIComponent(liveCfg.apiKey)}`;
+        const res = await fetch(probeUrl, { signal: AbortSignal.timeout(8000) });
+        assert.equal(
+          res.status,
+          403,
+          `Live Firestore MUST reject unauthenticated read of ${colPath} with 403, got ${res.status}`
+        );
+      }
+      console.log(
+        `PASS Live Firestore Read-Only Probes: All ${liveCollections.length} collections rejected unauthenticated reads with HTTP 403.`
+      );
+    } else {
+      console.log(
+        'SKIP Live Firestore Read-Only Probes: firebase-applet-config.json absent in clean CI environment (Firestore rules enforced by Local Emulator Suite).'
       );
     }
-    console.log(
-      `PASS Live Firestore Read-Only Probes: All ${liveCollections.length} collections rejected unauthenticated reads with HTTP 403.`
-    );
 
-    console.log('\nALL MILEAGE BOUNDARY TESTS + SECURITY SCENARIOS (A-L) + LIVE READ-ONLY PROBES PASSED.');
+    console.log('\nALL MILEAGE BOUNDARY TESTS + SECURITY SCENARIOS (A-L) PASSED.');
   } finally {
     orchestratorInstance1.stopWorker();
     orchestratorInstance2.stopWorker();

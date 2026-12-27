@@ -153,9 +153,13 @@ async function main() {
     cwd: ROOT,
     env: {
       ...process.env,
+      APP_ENV: 'development',
       NODE_ENV: 'production',
       PORT: String(TEST_PORT_PROD),
       PUBLIC_SITE_URL: TEST_ORIGIN,
+      FIREBASE_PROJECT_ID: 'bookandgo-seo-audit-test',
+      FIREBASE_DATABASE_ID: '(default)',
+      FIREBASE_API_KEY: 'test-seo-audit-api-key',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -360,9 +364,13 @@ async function main() {
   // 3. Live HTTP tests against non-production preview/localhost instance (NO PUBLIC_SITE_URL)
   const previewEnv = { ...process.env };
   delete previewEnv.PUBLIC_SITE_URL;
+  previewEnv.APP_ENV = 'development';
   previewEnv.APP_URL = 'https://ais-pre-sample123.europe-west2.run.app';
   previewEnv.NODE_ENV = 'production';
   previewEnv.PORT = String(TEST_PORT_PREVIEW);
+  previewEnv.FIREBASE_PROJECT_ID = 'bookandgo-seo-audit-test';
+  previewEnv.FIREBASE_DATABASE_ID = '(default)';
+  previewEnv.FIREBASE_API_KEY = 'test-seo-audit-api-key';
 
   const previewProc = spawn('node', ['server.ts'], {
     cwd: ROOT,

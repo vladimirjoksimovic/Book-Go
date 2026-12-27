@@ -649,12 +649,17 @@ async function runTests() {
     restartedOrchestrator.stopWorker();
     console.log('PASS Scenario H: Restart recovered pending job from disk, delivered once, wiped PII, no duplicates');
 
-    // Live Firestore Read-Only Check
-    const liveCfg = loadFirebaseAppletConfig();
-    const liveUrl = `https://firestore.googleapis.com/v1/projects/${liveCfg.projectId}/databases/${liveCfg.firestoreDatabaseId}/documents/bookings/BG-000001?key=${encodeURIComponent(liveCfg.apiKey)}`;
-    const liveReadRes = await fetch(liveUrl, { signal: AbortSignal.timeout(8000) });
-    assert.equal(liveReadRes.status, 403);
-    console.log('PASS Live Firestore Rules Check: Unauthenticated GET /bookings rejected with HTTP 403');
+    // Live Firestore Read-Only Check (runs when local AI Studio firebase-applet-config.json exists; explicitly skipped in clean CI)
+    const localAppletConfigPath = path.join(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(localAppletConfigPath)) {
+      const liveCfg = loadFirebaseAppletConfig();
+      const liveUrl = `https://firestore.googleapis.com/v1/projects/${liveCfg.projectId}/databases/${liveCfg.firestoreDatabaseId}/documents/bookings/BG-000001?key=${encodeURIComponent(liveCfg.apiKey)}`;
+      const liveReadRes = await fetch(liveUrl, { signal: AbortSignal.timeout(8000) });
+      assert.equal(liveReadRes.status, 403);
+      console.log('PASS Live Firestore Rules Check: Unauthenticated GET /bookings rejected with HTTP 403');
+    } else {
+      console.log('SKIP Live Firestore Rules Check: firebase-applet-config.json absent in clean CI environment (Firestore rules enforced by Local Emulator Suite)');
+    }
     console.log('\nALL 8 RELIABILITY SCENARIOS (A-H) PASSED SUCCESSFULLY.');
   } finally {
     orchestrator.stopWorker();
