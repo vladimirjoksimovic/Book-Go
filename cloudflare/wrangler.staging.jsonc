@@ -1,0 +1,46 @@
+{
+  "$schema": "https://developers.cloudflare.com/workers/wrangler/configuration/",
+  "name": "bookandgo-staging-worker",
+  "main": "./worker.ts",
+  "compatibility_date": "2026-02-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "alias": {
+    "vite": "./empty-vite-stub.ts"
+  },
+  "assets": {
+    "directory": "../dist",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/",
+      "/en",
+      "/en/",
+      "/ru",
+      "/ru/",
+      "/sr",
+      "/sr/",
+      "/index.html",
+      "/bookandgo.html",
+      "/admin",
+      "/admin/*",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/api/*",
+      "/healthz"
+    ]
+  },
+  "triggers": {
+    "crons": ["*/2 * * * *"]
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    "APP_ENV": "staging",
+    "NOTIFICATION_MODE": "sandbox",
+    "FIREBASE_PROJECT_ID": "bookandgo-staging",
+    "FIREBASE_PROJECT_NUMBER": "596570814601",
+    "FIREBASE_DATABASE_ID": "(default)",
+    "OWNER_ADMIN_EMAIL": "vladimirjoksimovic986@gmail.com",
+    "REQUIRE_SERVER_ROUTE_VERIFICATION": "true",
+    "REQUIRE_TURNSTILE": "false",
+    "REQUIRE_FIREBASE_APP_CHECK": "false"
+  }
+}

@@ -21,7 +21,7 @@
     },
     "Booking": {
       "title": "Booking",
-      "description": "Airport transfer booking submitted by a passenger via the Book&Go calculator.",
+      "description": "Airport transfer booking submitted by a passenger via the Book&Go server endpoint.",
       "type": "object",
       "properties": {
         "bookingId": {
@@ -33,8 +33,8 @@
         },
         "status": {
           "type": "string",
-          "enum": ["novo", "potvrdjeno", "zavrseno", "otkazano"],
-          "description": "Current operational status of the transfer."
+          "enum": ["novo", "potvrdjeno", "u_realizaciji", "zavrseno", "otkazano"],
+          "description": "Business operational status of the transfer (separate from notification delivery status)."
         },
         "channel": {
           "type": "string",
@@ -138,10 +138,31 @@
           "maxLength": 35,
           "description": "Passenger phone number (PII)."
         },
+        "customerEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Optional passenger email address (PII, never publicly readable)."
+        },
         "notes": {
           "type": "string",
           "maxLength": 240,
-          "description": "Internal dispatcher note added by the owner."
+          "description": "Immutable passenger booking note entered during booking submission."
+        },
+        "internalNotes": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Internal administrator note visible only inside the Admin panel."
+        },
+        "cancellationReason": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Recorded reason when a booking is cancelled by an administrator."
+        },
+        "lastUpdatedBy": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Verified email of the administrator who performed the last operational update."
         },
         "day": {
           "type": "string",
@@ -149,6 +170,36 @@
           "maxLength": 10,
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
           "description": "UTC/local booking creation day bucket (YYYY-MM-DD)."
+        },
+        "notificationStatus": {
+          "type": "string",
+          "enum": ["received", "notification_pending", "notification_sent", "notification_failed"],
+          "description": "Processing and notification delivery status, kept separate from ride confirmation status."
+        },
+        "notificationChannel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Channel that delivered the owner notification (e.g. whatsapp_green_api, email_smtp)."
+        },
+        "notificationLastAttemptAt": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "ISO-8601 timestamp of the latest notification dispatch attempt."
+        },
+        "notificationError": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Sanitized failure reason when notification dispatch failed."
+        },
+        "notificationAttempts": {
+          "type": "number",
+          "description": "Total number of notification delivery attempts made for this booking."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Client/server deduplication key preventing duplicate bookings on retries."
         },
         "createdAt": {
           "type": "string",
@@ -190,6 +241,151 @@
         "updatedAt"
       ]
     },
+    "BookingHistory": {
+      "title": "BookingHistory",
+      "description": "Immutable audit trail record capturing administrator status changes, cancellations, internal notes, and notification resends.",
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 9,
+          "pattern": "^BG-[A-Z0-9]{6}$",
+          "description": "Reference to parent /bookings/{bookingId} document."
+        },
+        "action": {
+          "type": "string",
+          "enum": ["status_change", "internal_note", "cancel", "notification_resend"],
+          "description": "Type of administrative action logged."
+        },
+        "fromStatus": {
+          "type": "string",
+          "enum": ["novo", "potvrdjeno", "u_realizaciji", "zavrseno", "otkazano"],
+          "description": "Business status prior to the change."
+        },
+        "toStatus": {
+          "type": "string",
+          "enum": ["novo", "potvrdjeno", "u_realizaciji", "zavrseno", "otkazano"],
+          "description": "Business status after the change."
+        },
+        "internalNotes": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Snapshot of internal admin note at the time of change."
+        },
+        "cancellationReason": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Recorded cancellation reason if cancelled."
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Human-readable Serbian description of the change."
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the verified administrator."
+        },
+        "actorEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified email address of the administrator."
+        },
+        "changedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "ISO-8601 timestamp when the administrative change occurred."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp of the audit record."
+        }
+      },
+      "required": [
+        "bookingId",
+        "action",
+        "fromStatus",
+        "toStatus",
+        "internalNotes",
+        "cancellationReason",
+        "summary",
+        "actorUid",
+        "actorEmail",
+        "changedAt",
+        "createdAt"
+      ]
+    },
+    "BookingNotification": {
+      "title": "BookingNotification",
+      "description": "Immutable audit record of a notification delivery attempt for an existing booking.",
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 9,
+          "pattern": "^BG-[A-Z0-9]{6}$",
+          "description": "Reference to parent /bookings/{bookingId} document."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["received", "notification_pending", "notification_sent", "notification_failed"],
+          "description": "Notification delivery status resulting from this attempt."
+        },
+        "channel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Channel that accepted the notification, or empty string if failed."
+        },
+        "channelsTried": {
+          "type": "array",
+          "description": "Ordered list of channels attempted during this dispatch cycle (max 8)."
+        },
+        "attemptNumber": {
+          "type": "number",
+          "description": "Sequential attempt number (1 to 100)."
+        },
+        "attemptedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 40,
+          "description": "ISO-8601 timestamp when the attempt completed."
+        },
+        "error": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Sanitized failure reason when status is notification_failed."
+        },
+        "triggeredBy": {
+          "type": "string",
+          "enum": ["initial", "retry", "admin"],
+          "description": "Origin of the notification attempt."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp of the notification audit event."
+        }
+      },
+      "required": [
+        "bookingId",
+        "status",
+        "channel",
+        "channelsTried",
+        "attemptNumber",
+        "attemptedAt",
+        "error",
+        "triggeredBy",
+        "createdAt"
+      ]
+    },
     "AnalyticsEvent": {
       "title": "AnalyticsEvent",
       "description": "Privacy-safe site visit or interaction event used in the Book&Go Admin dashboard.",
@@ -227,11 +423,12 @@
         "detail": {
           "type": "string",
           "maxLength": 60,
+          "pattern": "^[a-zA-Z0-9_:/\\-]*$",
           "description": "Short non-PII event detail (e.g., whatsapp, viber, phone, z1)."
         },
         "valueRsd": {
           "type": "number",
-          "description": "Optional RSD price calculated (0 for non-price events)."
+          "description": "Optional RSD price calculated (0 for non-price events; >= 2500 for calculate_price)."
         },
         "createdAt": {
           "type": "string",
@@ -240,6 +437,117 @@
         }
       },
       "required": ["type", "day", "sessionId", "lang", "source", "detail", "valueRsd", "createdAt"]
+    },
+    "BookingIdempotency": {
+      "title": "BookingIdempotency",
+      "description": "Non-PII atomic deduplication lock preventing duplicate bookings across concurrent server instances.",
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "type": "string",
+          "minLength": 9,
+          "maxLength": 9,
+          "pattern": "^BG-[A-Z0-9]{6}$",
+          "description": "Booking ID claimed by this idempotency key."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "saved"],
+          "description": "Lock lifecycle state."
+        },
+        "expiresAtMs": {
+          "type": "number",
+          "description": "Epoch millisecond timestamp after which lock is considered expired."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp when lock was acquired."
+        }
+      },
+      "required": ["bookingId", "status", "expiresAtMs", "createdAt"]
+    },
+    "RateLimitBucket": {
+      "title": "RateLimitBucket",
+      "description": "Server-only hashed rate-limit counter bucket (zero PII; client access denied).",
+      "type": "object",
+      "properties": {
+        "count": { "type": "number" },
+        "windowStartMs": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["count", "windowStartMs", "updatedAt"]
+    },
+    "NotificationQueueJob": {
+      "title": "NotificationQueueJob",
+      "description": "Server-only durable multi-instance notification queue job with atomic CAS locking, retry backoff, dead-letter handling, and uncertain-timeout protection (all client access denied).",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string", "maxLength": 120 },
+        "bookingId": { "type": "string", "pattern": "^BG-[A-Z0-9]{6}$" },
+        "channel": { "type": "string", "enum": ["whatsapp", "viber", "email"] },
+        "recipient": { "type": "string", "maxLength": 120 },
+        "messageType": {
+          "type": "string",
+          "enum": ["owner_booking_alert", "client_booking_received_email", "admin_new_booking_email"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "processing", "sent", "retry", "failed", "dead_letter"]
+        },
+        "state": { "type": "string", "enum": ["pending", "processing", "sent", "failed", "exhausted"] },
+        "attempts": { "type": "number" },
+        "attemptCount": { "type": "number" },
+        "maxAttempts": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "nextAttemptAt": { "type": "string", "maxLength": 40 },
+        "nextRetryAtMs": { "type": "number" },
+        "lockedAt": { "type": "string", "maxLength": 40 },
+        "lockedBy": { "type": "string", "maxLength": 80 },
+        "leaseOwner": { "type": "string", "maxLength": 80 },
+        "leaseUntilMs": { "type": "number" },
+        "lastChannel": { "type": "string", "maxLength": 40 },
+        "lastResult": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "sent",
+            "retry_scheduled",
+            "failed_permanent",
+            "failed_exhausted",
+            "uncertain_timeout",
+            "decrypt_error"
+          ]
+        },
+        "lastError": { "type": "string", "maxLength": 240 },
+        "errorKind": { "type": "string", "enum": ["", "transient", "permanent", "uncertain_timeout"] },
+        "uncertainDelivery": { "type": "boolean" },
+        "sentAt": { "type": "string", "maxLength": 40 },
+        "idempotencyKey": { "type": "string", "maxLength": 160 },
+        "triggeredBy": { "type": "string", "enum": ["initial", "retry", "admin"] },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "encryptedPayload": { "type": "string", "maxLength": 8192 }
+      },
+      "required": [
+        "jobId",
+        "bookingId",
+        "channel",
+        "recipient",
+        "messageType",
+        "status",
+        "attempts",
+        "maxAttempts",
+        "createdAt",
+        "updatedAt",
+        "nextAttemptAt",
+        "lockedAt",
+        "lockedBy",
+        "lastError",
+        "sentAt",
+        "idempotencyKey",
+        "encryptedPayload"
+      ]
     }
   },
   "firestore": {
@@ -249,11 +557,31 @@
     },
     "/bookings/{bookingId}": {
       "schema": { "$ref": "#/entities/Booking" },
-      "description": "Write-only dropbox for new bookings; readable and manageable strictly by verified Book&Go admins."
+      "description": "Bookings created exclusively by the backend via Google Cloud IAM (public/client creates forbidden); readable and manageable strictly by verified Book&Go admins."
+    },
+    "/booking_history/{historyId}": {
+      "schema": { "$ref": "#/entities/BookingHistory" },
+      "description": "Immutable audit trail of admin status transitions, cancellations, internal notes, and notification resends; readable and appendable strictly by verified Book&Go admins."
+    },
+    "/booking_notifications/{eventId}": {
+      "schema": { "$ref": "#/entities/BookingNotification" },
+      "description": "Immutable audit log of notification delivery attempts created exclusively by the backend via Google Cloud IAM (public/client writes forbidden); readable strictly by verified Book&Go admins."
     },
     "/analytics_events/{eventId}": {
       "schema": { "$ref": "#/entities/AnalyticsEvent" },
-      "description": "Immutable privacy-safe visit and interaction events; readable strictly by verified Book&Go admins."
+      "description": "Immutable privacy-safe visit and interaction events written exclusively by the rate-limited backend /api/analytics via Google Cloud IAM (public/client writes forbidden); readable strictly by verified Book&Go admins."
+    },
+    "/booking_idempotency/{keyHash}": {
+      "schema": { "$ref": "#/entities/BookingIdempotency" },
+      "description": "Atomic non-PII deduplication lock managed exclusively by the backend via Google Cloud IAM (public/client writes forbidden); readable/deletable strictly by Owner."
+    },
+    "/rate_limits/{bucketId}": {
+      "schema": { "$ref": "#/entities/RateLimitBucket" },
+      "description": "Server-only persistent rate-limit buckets (all client access denied)."
+    },
+    "/notification_queue/{jobId}": {
+      "schema": { "$ref": "#/entities/NotificationQueueJob" },
+      "description": "Server-only durable multi-instance notification queue with atomic CAS leases and dead-letter handling (all client access denied)."
     }
   }
 }

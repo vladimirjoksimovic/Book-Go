@@ -1,6 +1,7 @@
 /**
- * Book&Go Firestore Rules Security Test Matrix (Dirty Dozen Verification)
- * Run against Firebase Local Emulator Suite when testing locally with @firebase/rules-unit-testing.
+ * Book&Go Firestore Rules Security Test Matrix (Hardened Verification)
+ * Run against Firebase Local Emulator Suite when testing locally with @firebase/rules-unit-testing,
+ * or verified via scripts/test-security-hardening.ts against the isolated mock rules engine and live read-only probes.
  */
 export interface SecurityTestCase {
   id: number;
@@ -57,20 +58,20 @@ export const DIRTY_DOZEN_TESTS: SecurityTestCase[] = [
   },
   {
     id: 6,
-    name: 'Status Shortcutting on Booking Create',
+    name: 'Status Shortcutting on Booking Create (forging potvrdjeno or notification_sent)',
     actor: 'anonymous',
     operation: 'create',
     path: '/bookings/BG-123ABC',
-    payload: { bookingId: 'BG-123ABC', status: 'zavrseno' },
+    payload: { bookingId: 'BG-123ABC', status: 'zavrseno', notificationStatus: 'notification_sent' },
     expected: 'PERMISSION_DENIED',
   },
   {
     id: 7,
-    name: 'Forged Timestamp on Booking Create',
+    name: 'Tariff Boundary Tampering on Booking Create (25.01 km billed as 2500 RSD)',
     actor: 'anonymous',
     operation: 'create',
     path: '/bookings/BG-123ABC',
-    payload: { bookingId: 'BG-123ABC', createdAt: '2020-01-01T00:00:00Z' },
+    payload: { bookingId: 'BG-123ABC', distanceKm: 25.01, extraStopsCount: 0, totalRsd: 2500 },
     expected: 'PERMISSION_DENIED',
   },
   {
@@ -102,20 +103,28 @@ export const DIRTY_DOZEN_TESTS: SecurityTestCase[] = [
   },
   {
     id: 11,
-    name: 'Value Poisoning on Analytics Event',
+    name: 'Orphaned Notification Audit Event Injection (non-existent bookingId)',
     actor: 'anonymous',
     operation: 'create',
-    path: '/analytics_events/evt_123456',
-    payload: { type: 'drop_table', detail: 'x'.repeat(500) },
+    path: '/booking_notifications/ntf_orphan_1',
+    payload: { bookingId: 'BG-999999', status: 'notification_sent', channel: 'whatsapp_green_api' },
     expected: 'PERMISSION_DENIED',
   },
   {
     id: 12,
-    name: 'Analytics Immutability Violation',
+    name: 'Arbitrary Analytics Event Injection (invalid detail / forged valueRsd)',
+    actor: 'anonymous',
+    operation: 'create',
+    path: '/analytics_events/evt_bad_1',
+    payload: { type: 'pageview', detail: '<script>alert(1)</script>', valueRsd: 99999 },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 13,
+    name: 'Direct Client Access to Server-Only Rate Limits & Notification Queue',
     actor: 'verified_admin',
-    operation: 'update',
-    path: '/analytics_events/evt_123456',
-    payload: { valueRsd: 999999 },
+    operation: 'get',
+    path: '/notification_queue/BG-123ABC',
     expected: 'PERMISSION_DENIED',
   },
 ];

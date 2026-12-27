@@ -3,7 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Global default-deny safety net
+    // Global default-deny safety net (Zero-Trust baseline)
     match /{document=**} {
       allow read, write: if false;
     }
@@ -17,6 +17,14 @@ service cloud.firestore {
 
     function isValidBookingId(id) {
       return id is string && id.size() == 9 && id.matches('^BG-[A-Z0-9]{6}$');
+    }
+
+    function isValidAnalyticsEventId(id) {
+      return id is string && id.size() >= 10 && id.size() <= 64 && id.matches('^evt_[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidIdempotencyKeyId(id) {
+      return id is string && id.size() >= 20 && id.size() <= 72 && id.matches('^idem_[a-f0-9]+$');
     }
 
     function incoming() {
@@ -72,11 +80,15 @@ service cloud.firestore {
           'distanceKm', 'totalRsd', 'approxEur',
           'date', 'time', 'passengers', 'bags',
           'extraStopsCount', 'extraAddresses', 'childSeat',
-          'flight', 'firstName', 'lastName', 'phone',
-          'notes', 'day', 'createdAt', 'updatedAt'
+          'flight', 'firstName', 'lastName', 'phone', 'customerEmail',
+          'notes', 'internalNotes', 'cancellationReason', 'lastUpdatedBy',
+          'day', 'createdAt', 'updatedAt',
+          'notificationStatus', 'notificationChannel',
+          'notificationLastAttemptAt', 'notificationError',
+          'notificationAttempts', 'idempotencyKey'
         ])
         && data.bookingId is string && data.bookingId == bookingId && isValidBookingId(data.bookingId)
-        && data.status is string && data.status in ['novo', 'potvrdjeno', 'zavrseno', 'otkazano']
+        && data.status is string && data.status in ['novo', 'potvrdjeno', 'u_realizaciji', 'zavrseno', 'otkazano']
         && data.channel is string && data.channel in ['whatsapp', 'viber']
         && data.lang is string && data.lang in ['sr', 'en', 'ru']
         && data.direction is string && data.direction in ['to_airport', 'from_airport']
@@ -84,75 +96,90 @@ service cloud.firestore {
         && data.dropoffAddress is string && data.dropoffAddress.size() >= 2 && data.dropoffAddress.size() <= 220
         && data.zoneLabel is string && data.zoneLabel.size() >= 1 && data.zoneLabel.size() <= 40
         && data.distanceKm is number && data.distanceKm > 0 && data.distanceKm <= 1000
-        && data.totalRsd is number && data.totalRsd >= 1000 && data.totalRsd <= 200000
-        && data.approxEur is number && data.approxEur >= 5 && data.approxEur <= 5000
+        && data.totalRsd is number && data.totalRsd >= 2500 && data.totalRsd <= 200000
+        && data.approxEur is number && data.approxEur >= 15 && data.approxEur <= 5000
         && data.date is string && data.date.size() == 10 && data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && data.time is string && data.time.size() == 5 && data.time.matches('^[0-9]{2}:[0-9]{2}$')
         && data.passengers is int && data.passengers >= 1 && data.passengers <= 4
         && data.bags is int && data.bags >= 0 && data.bags <= 10
         && data.extraStopsCount is int && data.extraStopsCount >= 0 && data.extraStopsCount <= 3
-        && data.extraAddresses is list && data.extraAddresses.size() <= 3
-        && (data.extraAddresses.size() < 1 || (data.extraAddresses[0] is string && data.extraAddresses[0].size() <= 180))
-        && (data.extraAddresses.size() < 2 || (data.extraAddresses[1] is string && data.extraAddresses[1].size() <= 180))
-        && (data.extraAddresses.size() < 3 || (data.extraAddresses[2] is string && data.extraAddresses[2].size() <= 180))
+        && data.extraAddresses is list && data.extraAddresses.size() == data.extraStopsCount
+        && (data.extraAddresses.size() < 1 || (data.extraAddresses[0] is string && data.extraAddresses[0].size() >= 2 && data.extraAddresses[0].size() <= 180))
+        && (data.extraAddresses.size() < 2 || (data.extraAddresses[1] is string && data.extraAddresses[1].size() >= 2 && data.extraAddresses[1].size() <= 180))
+        && (data.extraAddresses.size() < 3 || (data.extraAddresses[2] is string && data.extraAddresses[2].size() >= 2 && data.extraAddresses[2].size() <= 180))
         && data.childSeat is bool
         && data.flight is string && data.flight.size() <= 30
         && data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 60
         && data.lastName is string && data.lastName.size() >= 1 && data.lastName.size() <= 60
         && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 35
+        && (!('customerEmail' in data) || (data.customerEmail is string && data.customerEmail.size() <= 160))
         && data.notes is string && data.notes.size() <= 240
+        && (!('internalNotes' in data) || (data.internalNotes is string && data.internalNotes.size() <= 400))
+        && (!('cancellationReason' in data) || (data.cancellationReason is string && data.cancellationReason.size() <= 240))
+        && (!('lastUpdatedBy' in data) || (data.lastUpdatedBy is string && data.lastUpdatedBy.size() <= 160))
         && data.day is string && data.day.size() == 10 && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && (!('notificationStatus' in data) || (data.notificationStatus is string && data.notificationStatus.size() >= 6 && data.notificationStatus.size() <= 30 && data.notificationStatus in ['received', 'notification_pending', 'notification_sent', 'notification_failed']))
+        && (!('notificationChannel' in data) || (data.notificationChannel is string && data.notificationChannel.size() <= 40))
+        && (!('notificationLastAttemptAt' in data) || (data.notificationLastAttemptAt is string && data.notificationLastAttemptAt.size() <= 40))
+        && (!('notificationError' in data) || (data.notificationError is string && data.notificationError.size() <= 240))
+        && (!('notificationAttempts' in data) || (data.notificationAttempts is int && data.notificationAttempts >= 0 && data.notificationAttempts <= 100))
+        && (!('idempotencyKey' in data) || (data.idempotencyKey is string && data.idempotencyKey.size() <= 80 && data.idempotencyKey.matches('^[a-zA-Z0-9_\\-]*$')))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
-    function isValidAnalyticsEvent(data) {
+    function isValidBookingHistory(data) {
       return data.keys().hasAll([
-          'type', 'day', 'sessionId', 'lang', 'source', 'detail', 'valueRsd', 'createdAt'
+          'bookingId', 'action', 'fromStatus', 'toStatus',
+          'internalNotes', 'cancellationReason', 'summary',
+          'actorUid', 'actorEmail', 'changedAt', 'createdAt'
         ])
         && data.keys().hasOnly([
-          'type', 'day', 'sessionId', 'lang', 'source', 'detail', 'valueRsd', 'createdAt'
+          'bookingId', 'action', 'fromStatus', 'toStatus',
+          'internalNotes', 'cancellationReason', 'summary',
+          'actorUid', 'actorEmail', 'changedAt', 'createdAt'
         ])
-        && data.type is string && data.type in ['pageview', 'calculate_price', 'contact_click', 'language_switch']
-        && data.day is string && data.day.size() == 10 && data.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && data.sessionId is string && data.sessionId.size() >= 8 && data.sessionId.size() <= 40 && data.sessionId.matches('^[a-zA-Z0-9_\\-]+$')
-        && data.lang is string && data.lang in ['sr', 'en', 'ru']
-        && data.source is string && data.source in ['direct', 'google', 'instagram', 'facebook', 'other']
-        && data.detail is string && data.detail.size() <= 60
-        && data.valueRsd is number && data.valueRsd >= 0 && data.valueRsd <= 200000
+        && isValidBookingId(data.bookingId)
+        && data.action is string && data.action in ['status_change', 'internal_note', 'cancel', 'notification_resend']
+        && data.fromStatus is string && data.fromStatus in ['novo', 'potvrdjeno', 'u_realizaciji', 'zavrseno', 'otkazano']
+        && data.toStatus is string && data.toStatus in ['novo', 'potvrdjeno', 'u_realizaciji', 'zavrseno', 'otkazano']
+        && data.internalNotes is string && data.internalNotes.size() <= 400
+        && data.cancellationReason is string && data.cancellationReason.size() <= 240
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 240
+        && data.actorUid is string && data.actorUid.size() >= 1 && data.actorUid.size() <= 128 && data.actorUid == request.auth.uid
+        && data.actorEmail is string && data.actorEmail.size() >= 5 && data.actorEmail.size() <= 160
+        && data.changedAt is string && data.changedAt.size() >= 10 && data.changedAt.size() <= 40
         && data.createdAt is timestamp;
     }
 
     // ---------------------------------------------------------
     // Collection: /admins/{adminId}
+    // Owner manages admin roles; regular admins may only verify their own membership doc.
     // ---------------------------------------------------------
     match /admins/{adminId} {
-      allow get: if isVerifiedUser() && isValidId(adminId) && isAdmin();
-      allow list: if isAdmin();
+      allow get: if isVerifiedUser() && isValidId(adminId) && (isOwnerEmail() || request.auth.uid == adminId);
+      allow list: if isOwnerEmail();
       allow create: if isVerifiedUser()
         && isValidId(adminId)
         && isValidAdminUser(incoming())
         && incoming().createdAt == request.time
-        && isAdmin();
+        && isOwnerEmail();
       allow update: if false;
-      allow delete: if isVerifiedUser() && isValidId(adminId) && isAdmin();
+      allow delete: if isVerifiedUser() && isValidId(adminId) && isOwnerEmail();
     }
 
     // ---------------------------------------------------------
     // Collection: /bookings/{bookingId}
-    // Contains passenger PII -> read/list/update/delete strictly Admin ONLY.
-    // Public visitors may only create a new booking with status == 'novo'.
+    // ZADATAK 8: Public/client create STRICTLY FORBIDDEN (allow create: if false).
+    // Bookings are created exclusively by the backend server via Google Cloud IAM
+    // (Cloud Run Service Account with roles/datastore.user) after route quote, fare,
+    // rate-limit, Turnstile, and App Check verification.
+    // Passenger PII reads/updates restricted strictly to verified Admin; delete to Owner.
     // ---------------------------------------------------------
     match /bookings/{bookingId} {
       allow get: if isVerifiedUser() && isValidBookingId(bookingId) && isAdmin();
       allow list: if isAdmin();
-
-      allow create: if isValidBookingId(bookingId)
-        && isValidBooking(incoming(), bookingId)
-        && incoming().status == 'novo'
-        && incoming().notes == ''
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time;
+      allow create: if false;
 
       allow update: if isVerifiedUser()
         && isValidBookingId(bookingId)
@@ -161,25 +188,104 @@ service cloud.firestore {
         && incoming().bookingId == existing().bookingId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'updatedAt']);
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'internalNotes',
+              'cancellationReason',
+              'lastUpdatedBy',
+              'updatedAt'
+            ])
+            && (
+              incoming().status != 'otkazano' ||
+              ('cancellationReason' in incoming() && incoming().cancellationReason is string && incoming().cancellationReason.size() >= 3)
+            )
+          ) ||
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'notificationStatus',
+            'notificationChannel',
+            'notificationLastAttemptAt',
+            'notificationError',
+            'notificationAttempts',
+            'updatedAt'
+          ])
+        );
 
-      allow delete: if isVerifiedUser() && isValidBookingId(bookingId) && isAdmin();
+      allow delete: if isVerifiedUser() && isValidBookingId(bookingId) && isOwnerEmail();
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /booking_history/{historyId}
+    // Immutable admin audit log of status changes, cancellations, internal notes, and resends.
+    // ---------------------------------------------------------
+    match /booking_history/{historyId} {
+      allow get: if isVerifiedUser() && isValidId(historyId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser()
+        && isValidId(historyId)
+        && isValidBookingHistory(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/bookings/$(incoming().bookingId));
+
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /booking_notifications/{eventId}
+    // ZADATAK 8: Public/client create STRICTLY FORBIDDEN (allow create: if false).
+    // Written exclusively by the backend via Google Cloud IAM.
+    // Read restricted strictly to verified Admin; delete restricted strictly to Owner.
+    // ---------------------------------------------------------
+    match /booking_notifications/{eventId} {
+      allow get: if isVerifiedUser() && isValidId(eventId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(eventId) && isOwnerEmail();
     }
 
     // ---------------------------------------------------------
     // Collection: /analytics_events/{eventId}
-    // Write-only non-PII traffic & interaction events; readable by Admin ONLY.
+    // ZADATAK 8: Public/client create STRICTLY FORBIDDEN (allow create: if false).
+    // Written exclusively by the rate-limited backend /api/analytics via Google Cloud IAM.
+    // Read restricted strictly to verified Admin; delete restricted strictly to Owner.
     // ---------------------------------------------------------
     match /analytics_events/{eventId} {
-      allow get: if isVerifiedUser() && isValidId(eventId) && isAdmin();
+      allow get: if isVerifiedUser() && isValidAnalyticsEventId(eventId) && isAdmin();
       allow list: if isAdmin();
-
-      allow create: if isValidId(eventId)
-        && isValidAnalyticsEvent(incoming())
-        && incoming().createdAt == request.time;
-
+      allow create: if false;
       allow update: if false;
-      allow delete: if isVerifiedUser() && isValidId(eventId) && isAdmin();
+      allow delete: if isVerifiedUser() && isValidAnalyticsEventId(eventId) && isOwnerEmail();
+    }
+
+    // ---------------------------------------------------------
+    // Collection: /booking_idempotency/{keyHash}
+    // ZADATAK 8: Public/client create STRICTLY FORBIDDEN (allow create: if false).
+    // Created/verified/cleaned exclusively by the backend via Google Cloud IAM.
+    // Read/delete restricted strictly to Owner; update forbidden.
+    // ---------------------------------------------------------
+    match /booking_idempotency/{keyHash} {
+      allow get: if isVerifiedUser() && isValidIdempotencyKeyId(keyHash) && isOwnerEmail();
+      allow list: if isOwnerEmail();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidIdempotencyKeyId(keyHash) && isOwnerEmail();
+    }
+
+    // ---------------------------------------------------------
+    // Server-Only Coordination Collections (Zero Client Access)
+    // Used exclusively by Cloud Run / GCP IAM service account (roles/datastore.user).
+    // ---------------------------------------------------------
+    match /rate_limits/{bucketId} {
+      allow read, write: if false;
+    }
+
+    match /notification_queue/{bookingId} {
+      allow read, write: if false;
     }
   }
 }

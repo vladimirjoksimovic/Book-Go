@@ -1,0 +1,33 @@
+# Dependencies & build artifacts
+node_modules
+dist
+dist-server
+server.js
+
+# Local environment files, sandbox configs & runtime secrets (NEVER bake into container image)
+.env
+.env.*
+!.env.example
+firebase-applet-config.json
+*.pem
+*.key
+*service-account*.json
+
+# Local runtime state & caches
+data
+.aistudio
+.gmp_cache
+.vite
+*.log
+
+# Tests, scripts & documentation
+scripts
+docs
+firestore.rules.test.ts
+*.md
+
+# VCS & editor metadata
+.git
+.gitignore
+.DS_Store
+Thumbs.db

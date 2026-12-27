@@ -1,16 +1,21 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { APIProvider } from '@vis.gl/react-google-maps';
 import {
   ArrowUpRight,
   Baby,
+  Briefcase,
   Check,
   ChevronDown,
   Clock,
-  CreditCard,
+  FileText,
+  Handshake,
+  Headphones,
+  Landmark,
   Loader2,
   Mail,
   MapPin,
   Menu,
+  MessageSquare,
   Phone,
   Plane,
   ShieldCheck,
@@ -28,18 +33,13 @@ import {
   ViberIcon,
   WhatsAppIcon,
 } from './components/Icons';
-import {
-  EMAIL_ADDRESS,
-  FACEBOOK_URL,
-  GOOGLE_REVIEWS_URL,
-  INSTAGRAM_URL,
-  Lang,
-  PHONE_DISPLAY,
-  PHONE_E164,
-  TRANSLATIONS,
-} from './data/translations';
-import { ZONES, ZoneId, rsdToApproxEur } from './data/zones';
+import type { Lang } from './data/translations';
 import { trackEvent, trackPageview } from './utils/analytics';
+import {
+  resolveMergedTranslation,
+  resolveZoneDisplay,
+  usePublicSiteConfig,
+} from './utils/siteConfig';
 
 const AdminPanel = lazy(() =>
   import('./components/AdminPanel').then((m) => ({ default: m.AdminPanel }))
@@ -50,8 +50,49 @@ function checkIsAdminUrl(): boolean {
   return window.location.pathname.startsWith('/admin') || window.location.hash === '#admin';
 }
 
+function getLangFromUrl(): Lang {
+  if (typeof window === 'undefined') return 'sr';
+  const pathname = window.location.pathname.toLowerCase();
+  if (pathname === '/en' || pathname === '/en/') return 'en';
+  if (pathname === '/ru' || pathname === '/ru/') return 'ru';
+  return 'sr';
+}
+
+function getPathForLang(code: Lang): '/' | '/en' | '/ru' {
+  if (code === 'en') return '/en';
+  if (code === 'ru') return '/ru';
+  return '/';
+}
+
+const INITIAL_PUBLIC_NOINDEX =
+  typeof document !== 'undefined' &&
+  !checkIsAdminUrl() &&
+  Boolean(
+    document
+      .querySelector('meta[name="robots"]')
+      ?.getAttribute('content')
+      ?.toLowerCase()
+      .includes('noindex')
+  );
+
+function shouldBlockClientIndexing(): boolean {
+  if (INITIAL_PUBLIC_NOINDEX) return true;
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host === '0.0.0.0' ||
+    host.endsWith('.run.app') ||
+    host.endsWith('.web.app') ||
+    host.endsWith('.firebaseapp.com') ||
+    host.includes('staging')
+  );
+}
+
 const HERO_IMG = '/images/hero-nikola-tesla.webp';
 const ARRIVALS_IMG = '/images/arrivals-pickup.webp';
+const CORPORATE_IMG = '/images/corporate-business-transfer.webp';
 const SEDAN_IMG = '/images/sedan-fleet.webp';
 const MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || '';
 
@@ -78,18 +119,40 @@ const REVIEWS = [
 
 export default function App() {
   const [isAdminRoute, setIsAdminRoute] = useState<boolean>(() => checkIsAdminUrl());
-  const [lang, setLang] = useState<Lang>('sr');
+  const [lang, setLang] = useState<Lang>(() => getLangFromUrl());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0);
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [arrivalsImgFailed, setArrivalsImgFailed] = useState(false);
+  const [corpImgFailed, setCorpImgFailed] = useState(false);
   const [sedanImgFailed, setSedanImgFailed] = useState(false);
 
-  const t = TRANSLATIONS[lang];
+  const siteConfig = usePublicSiteConfig();
+  const activePricing = siteConfig.pricing;
+  const activeContent = siteConfig.content;
+  const contact = activeContent.contact;
+
+  const t = useMemo(
+    () => resolveMergedTranslation(lang, activeContent, activePricing),
+    [lang, activeContent, activePricing]
+  );
+
+  const zoneCards = useMemo(
+    () =>
+      activePricing.zones.map((zone, idx) =>
+        resolveZoneDisplay(zone, idx, lang, t, activePricing)
+      ),
+    [activePricing, lang, t]
+  );
 
   useEffect(() => {
-    const syncRoute = () => setIsAdminRoute(checkIsAdminUrl());
+    const syncRoute = () => {
+      setIsAdminRoute(checkIsAdminUrl());
+      if (!checkIsAdminUrl()) {
+        setLang(getLangFromUrl());
+      }
+    };
     window.addEventListener('popstate', syncRoute);
     window.addEventListener('hashchange', syncRoute);
     return () => {
@@ -105,10 +168,6 @@ export default function App() {
   }, [isAdminRoute, lang]);
 
   useEffect(() => {
-    if (isAdminRoute) return;
-    document.documentElement.lang = lang;
-    document.title = t.pageTitle;
-
     const setMeta = (selector: string, attr: 'name' | 'property', key: string, value: string) => {
       let el = document.querySelector(selector);
       if (!el) {
@@ -119,9 +178,37 @@ export default function App() {
       el.setAttribute('content', value);
     };
 
-    const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
-    const ogImageUrl = `${window.location.origin}/images/og-bookandgo.jpg`;
+    if (isAdminRoute) {
+      document.title = 'Admin | Book&Go';
+      setMeta('meta[name="robots"]', 'name', 'robots', 'noindex, nofollow, noarchive');
+      document.querySelector('link[rel="canonical"]')?.remove();
+      document.querySelectorAll('link[rel="alternate"][hreflang]').forEach((n) => n.remove());
+      document.getElementById('bookandgo-jsonld')?.remove();
+      document.getElementById('bookandgo-faq-jsonld')?.remove();
+      return;
+    }
+
+    const htmlLang = lang === 'en' ? 'en' : lang === 'ru' ? 'ru' : 'sr-Latn-RS';
+    document.documentElement.lang = htmlLang;
+    document.title = t.pageTitle;
+
+    const origin = window.location.origin;
+    const langPath = getPathForLang(lang);
+    const canonicalUrl = langPath === '/' ? `${origin}/` : `${origin}${langPath}`;
+    const srUrl = `${origin}/`;
+    const enUrl = `${origin}/en`;
+    const ruUrl = `${origin}/ru`;
+    const ogImageUrl = `${origin}/images/og-bookandgo.jpg`;
     const ogLocale = lang === 'en' ? 'en_US' : lang === 'ru' ? 'ru_RU' : 'sr_RS';
+
+    setMeta(
+      'meta[name="robots"]',
+      'name',
+      'robots',
+      shouldBlockClientIndexing()
+        ? 'noindex, nofollow, noarchive'
+        : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+    );
 
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) {
@@ -131,16 +218,170 @@ export default function App() {
     }
     canonical.setAttribute('href', canonicalUrl);
 
+    const setHreflang = (hreflang: string, href: string) => {
+      let link = document.querySelector(`link[rel="alternate"][hreflang="${hreflang}"]`);
+      if (!link) {
+        link = document.createElement('link');
+        link.setAttribute('rel', 'alternate');
+        link.setAttribute('hreflang', hreflang);
+        document.head.appendChild(link);
+      }
+      link.setAttribute('href', href);
+    };
+    setHreflang('sr-Latn-RS', srUrl);
+    setHreflang('en', enUrl);
+    setHreflang('ru', ruUrl);
+    setHreflang('x-default', srUrl);
+
     setMeta('meta[name="description"]', 'name', 'description', t.pageDesc);
     setMeta('meta[property="og:url"]', 'property', 'og:url', canonicalUrl);
     setMeta('meta[property="og:locale"]', 'property', 'og:locale', ogLocale);
     setMeta('meta[property="og:title"]', 'property', 'og:title', t.pageTitle);
     setMeta('meta[property="og:description"]', 'property', 'og:description', t.pageDesc);
     setMeta('meta[property="og:image"]', 'property', 'og:image', ogImageUrl);
+    setMeta('meta[property="og:image:alt"]', 'property', 'og:image:alt', t.ogImageAlt);
     setMeta('meta[name="twitter:title"]', 'name', 'twitter:title', t.pageTitle);
     setMeta('meta[name="twitter:description"]', 'name', 'twitter:description', t.pageDesc);
     setMeta('meta[name="twitter:image"]', 'name', 'twitter:image', ogImageUrl);
-  }, [isAdminRoute, lang, t.pageDesc, t.pageTitle]);
+    setMeta('meta[name="twitter:image:alt"]', 'name', 'twitter:image:alt', t.ogImageAlt);
+
+    const serviceName =
+      lang === 'en'
+        ? 'Airport Transfer Belgrade — Book&Go'
+        : lang === 'ru'
+        ? 'Трансфер из аэропорта Белграда — Book&Go'
+        : 'Aerodromski transfer Beograd — Book&Go';
+
+    const lowestZonePrice =
+      activePricing.zones.length > 0
+        ? Math.min(...activePricing.zones.map((z) => z.basePriceRsd))
+        : 2500;
+    const phoneWithPlus = contact.phoneE164.startsWith('+')
+      ? contact.phoneE164
+      : `+${contact.phoneE164}`;
+
+    const jsonLdPayload = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Organization',
+          '@id': `${srUrl}#organization`,
+          name: 'Book&Go',
+          url: srUrl,
+          logo: `${origin}/favicon.svg`,
+          image: ogImageUrl,
+          telephone: phoneWithPlus,
+          email: contact.email,
+          areaServed: [
+            { '@type': 'City', name: 'Beograd' },
+            { '@type': 'Airport', name: 'Belgrade Nikola Tesla Airport', iataCode: 'BEG' },
+          ],
+          sameAs: [contact.facebookUrl, contact.instagramUrl, contact.googleReviewsUrl],
+          contactPoint: [
+            {
+              '@type': 'ContactPoint',
+              telephone: phoneWithPlus,
+              email: contact.email,
+              contactType: 'reservations',
+              availableLanguage: ['sr', 'en', 'ru'],
+            },
+          ],
+        },
+        {
+          '@type': 'Service',
+          '@id': `${srUrl}#airport-transfer-service`,
+          name: serviceName,
+          serviceType: 'Airport Transfer',
+          description: t.pageDesc,
+          provider: { '@id': `${srUrl}#organization` },
+          areaServed: [
+            { '@type': 'City', name: 'Beograd' },
+            { '@type': 'Airport', name: 'Belgrade Nikola Tesla Airport', iataCode: 'BEG' },
+          ],
+          offers: {
+            '@type': 'AggregateOffer',
+            priceCurrency: 'RSD',
+            lowPrice: String(lowestZonePrice),
+            offerCount: activePricing.zones.length,
+            availability: 'https://schema.org/InStock',
+            url: canonicalUrl,
+          },
+        },
+        {
+          '@type': 'WebSite',
+          '@id': `${srUrl}#website`,
+          url: srUrl,
+          name: 'Book&Go',
+          inLanguage: ['sr-Latn-RS', 'en', 'ru'],
+          publisher: { '@id': `${srUrl}#organization` },
+        },
+        {
+          '@type': 'WebPage',
+          '@id': `${canonicalUrl}#webpage`,
+          url: canonicalUrl,
+          name: t.pageTitle,
+          description: t.pageDesc,
+          inLanguage: htmlLang,
+          isPartOf: { '@id': `${srUrl}#website` },
+          about: { '@id': `${srUrl}#airport-transfer-service` },
+          primaryImageOfPage: {
+            '@type': 'ImageObject',
+            url: ogImageUrl,
+            width: 1200,
+            height: 630,
+          },
+        },
+      ],
+    };
+
+    let ldScript = document.getElementById('bookandgo-jsonld') as HTMLScriptElement | null;
+    if (!ldScript) {
+      ldScript = document.createElement('script');
+      ldScript.type = 'application/ld+json';
+      ldScript.id = 'bookandgo-jsonld';
+      document.head.appendChild(ldScript);
+    }
+    ldScript.textContent = JSON.stringify(jsonLdPayload);
+
+    if (t.faqs.length > 0) {
+      const faqLdPayload = {
+        '@context': 'https://schema.org',
+        '@type': 'FAQPage',
+        '@id': `${canonicalUrl}#faq`,
+        url: canonicalUrl,
+        inLanguage: htmlLang,
+        mainEntity: t.faqs.map((item) => ({
+          '@type': 'Question',
+          name: item.q,
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: item.a,
+          },
+        })),
+      };
+      let faqScript = document.getElementById('bookandgo-faq-jsonld') as HTMLScriptElement | null;
+      if (!faqScript) {
+        faqScript = document.createElement('script');
+        faqScript.type = 'application/ld+json';
+        faqScript.id = 'bookandgo-faq-jsonld';
+        document.head.appendChild(faqScript);
+      }
+      faqScript.textContent = JSON.stringify(faqLdPayload);
+    }
+  }, [
+    activePricing.zones,
+    contact.email,
+    contact.facebookUrl,
+    contact.googleReviewsUrl,
+    contact.instagramUrl,
+    contact.phoneE164,
+    isAdminRoute,
+    lang,
+    t.faqs,
+    t.ogImageAlt,
+    t.pageDesc,
+    t.pageTitle,
+  ]);
 
   useEffect(() => {
     const handleQuota = () => setQuotaExceeded(true);
@@ -150,6 +391,17 @@ export default function App() {
     };
   }, []);
 
+  const switchLanguage = (code: Lang) => {
+    const targetPath = getPathForLang(code);
+    const hash = window.location.hash && window.location.hash !== '#admin' ? window.location.hash : '';
+    const nextUrl = `${targetPath}${hash}`;
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', nextUrl);
+    }
+    setLang(code);
+    trackEvent('language_switch', { language: code });
+  };
+
   const openAdminPanel = () => {
     window.history.pushState({}, '', '/admin');
     setIsAdminRoute(true);
@@ -157,7 +409,8 @@ export default function App() {
   };
 
   const closeAdminPanel = () => {
-    window.history.pushState({}, '', '/');
+    const targetPath = getPathForLang(lang);
+    window.history.pushState({}, '', targetPath);
     setIsAdminRoute(false);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
   };
@@ -192,19 +445,13 @@ export default function App() {
     }, 350);
   };
 
-  const quickWaUrl = `https://wa.me/${PHONE_E164}?text=${encodeURIComponent(t.quickWaMsg)}`;
-  const quickViberUrl = `viber://chat?number=%2B${PHONE_E164}&text=${encodeURIComponent(t.quickWaMsg)}`;
+  const quickWaUrl = `https://wa.me/${contact.phoneE164}?text=${encodeURIComponent(t.quickWaMsg)}`;
+  const quickViberUrl = `viber://chat?number=%2B${contact.phoneE164}&text=${encodeURIComponent(t.quickWaMsg)}`;
+  const corporateWaUrl = `https://wa.me/${contact.phoneE164}?text=${encodeURIComponent(t.corpWaMsg)}`;
 
   const formatRsd = (val: number) => {
     const locale = lang === 'en' ? 'en-US' : 'sr-RS';
     return val.toLocaleString(locale);
-  };
-
-  const zoneTitles: Record<ZoneId, { label: string; title: string }> = {
-    z1: { label: t.z1Label, title: t.z1Title },
-    z2: { label: t.z2Label, title: t.z2Title },
-    z3: { label: t.z3Label, title: t.z3Title },
-    z4: { label: t.z4Label, title: t.z4Title },
   };
 
   const pickupTimeline = [
@@ -213,6 +460,15 @@ export default function App() {
     { num: '03', title: t.pk3t, desc: t.pk3p },
     { num: '04', title: t.pk4t, desc: t.pk4p },
     { num: '05', title: t.pk5t, desc: t.pk5p },
+  ];
+
+  const corporateBenefits = [
+    { icon: Briefcase, text: t.corpBenefits[0] },
+    { icon: Plane, text: t.corpBenefits[1] },
+    { icon: FileText, text: t.corpBenefits[2] },
+    { icon: Landmark, text: t.corpBenefits[3] },
+    { icon: Handshake, text: t.corpBenefits[4] },
+    { icon: MessageSquare, text: t.corpBenefits[5] },
   ];
 
   return (
@@ -242,25 +498,33 @@ export default function App() {
 
         {/* Slim Utility Top Bar */}
         <div className="bg-[#081912] text-[#c8dad2] text-xs border-b border-[#ffd43b]/15">
-          <div className="max-w-[1180px] mx-auto px-4 sm:px-5 min-h-[36px] flex items-center justify-between gap-3 py-1.5">
-            <div className="hidden sm:flex items-center gap-4">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#ffd43b]" />
-                <span>{t.topAvail}</span>
-              </span>
-              <span className="text-[#5a6b63]" aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#ffd43b]" />
-                <span>{t.topCity}</span>
-              </span>
-            </div>
+          <div className="max-w-[1180px] mx-auto px-4 sm:px-5 min-h-[38px] flex flex-wrap md:flex-nowrap items-center justify-between gap-x-4 gap-y-1.5 py-2 md:py-1.5">
+            <div className="flex items-center justify-between md:justify-start gap-2.5 sm:gap-3.5 w-full md:w-auto">
+              <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#e6f0eb] whitespace-nowrap">
+                  <Clock className="w-3.5 h-3.5 text-[#ffd43b] shrink-0" />
+                  <span>{t.topRides24}</span>
+                </span>
+                <span className="text-[#5a6b63]" aria-hidden="true">·</span>
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#e6f0eb] whitespace-nowrap">
+                  <Headphones className="w-3.5 h-3.5 text-[#ffd43b] shrink-0" />
+                  <span>{t.topCallCenter24}</span>
+                </span>
+                <span className="hidden xl:inline text-[#5a6b63]" aria-hidden="true">·</span>
+                <span className="hidden xl:inline-flex items-center gap-1.5 whitespace-nowrap">
+                  <MapPin className="w-3.5 h-3.5 text-[#ffd43b] shrink-0" />
+                  <span>{t.topCity}</span>
+                </span>
+              </div>
 
-            <div className="flex items-center justify-between sm:justify-end gap-3 sm:gap-4 w-full sm:w-auto">
-              <div className="hidden md:flex items-center gap-2.5 pr-1 border-r border-white/15">
+              <div className="flex md:hidden items-center gap-1.5 shrink-0">
                 <a
-                  href={FACEBOOK_URL}
+                  href={contact.facebookUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent('contact_click', { method: 'facebook', location: 'topbar' })
+                  }
                   aria-label="Facebook Book&Go"
                   title="Facebook"
                   className="text-[#c8dad2] hover:text-[#ffd43b] transition-colors p-1"
@@ -268,9 +532,43 @@ export default function App() {
                   <FacebookIcon className="w-3.5 h-3.5" />
                 </a>
                 <a
-                  href={INSTAGRAM_URL}
+                  href={contact.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent('contact_click', { method: 'instagram', location: 'topbar' })
+                  }
+                  aria-label="Instagram Book&Go"
+                  title="Instagram"
+                  className="text-[#c8dad2] hover:text-[#ffd43b] transition-colors p-1"
+                >
+                  <InstagramIcon className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between md:justify-end gap-3 sm:gap-4 w-full md:w-auto">
+              <div className="hidden md:flex items-center gap-2 pr-2 border-r border-white/15 shrink-0">
+                <a
+                  href={contact.facebookUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent('contact_click', { method: 'facebook', location: 'topbar' })
+                  }
+                  aria-label="Facebook Book&Go"
+                  title="Facebook"
+                  className="text-[#c8dad2] hover:text-[#ffd43b] transition-colors p-1"
+                >
+                  <FacebookIcon className="w-3.5 h-3.5" />
+                </a>
+                <a
+                  href={contact.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent('contact_click', { method: 'instagram', location: 'topbar' })
+                  }
                   aria-label="Instagram Book&Go"
                   title="Instagram"
                   className="text-[#c8dad2] hover:text-[#ffd43b] transition-colors p-1"
@@ -280,45 +578,54 @@ export default function App() {
               </div>
 
               <a
-                href={`mailto:${EMAIL_ADDRESS}`}
+                href={`mailto:${contact.email}`}
                 onClick={() => trackEvent('contact_click', { method: 'email', location: 'topbar' })}
                 className="hidden lg:inline-flex items-center gap-1.5 font-medium text-[#c8dad2] hover:text-[#ffd43b] transition-colors whitespace-nowrap"
               >
                 <Mail className="w-3.5 h-3.5 text-[#ffd43b]" />
-                <span>{EMAIL_ADDRESS}</span>
+                <span>{contact.email}</span>
               </a>
 
               <a
-                href={`tel:+${PHONE_E164}`}
+                href={`tel:+${contact.phoneE164}`}
                 onClick={() => trackEvent('contact_click', { method: 'phone', location: 'topbar' })}
                 className="inline-flex items-center gap-1.5 font-semibold text-[#e6f0eb] hover:text-[#ffd43b] transition-colors whitespace-nowrap"
               >
                 <Phone className="w-3.5 h-3.5 text-[#ffd43b]" />
-                <span className="tabular-nums">{PHONE_DISPLAY}</span>
+                <span className="tabular-nums">{contact.phoneDisplay}</span>
               </a>
 
               <div
-                className="inline-flex items-center bg-white/10 border border-[#ffd43b]/25 rounded-lg p-0.5 gap-0.5"
+                className="inline-flex items-center bg-white/10 border border-[#ffd43b]/25 rounded-lg p-0.5 gap-0.5 shrink-0"
                 role="group"
                 aria-label="Language selector"
               >
-                {(['sr', 'en', 'ru'] as Lang[]).map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => {
-                      setLang(code);
-                      trackEvent('language_switch', { language: code });
-                    }}
-                    className={`px-2 py-1 rounded-md text-[11px] font-extrabold uppercase leading-none transition-colors cursor-pointer ${
-                      lang === code
-                        ? 'bg-[#ffd43b] text-[#0d261c]'
-                        : 'text-[#dce8e2] hover:text-white'
-                    }`}
-                  >
-                    {code}
-                  </button>
-                ))}
+                {(['sr', 'en', 'ru'] as Lang[]).map((code) => {
+                  const href = getPathForLang(code);
+                  const hrefLang = code === 'sr' ? 'sr-Latn-RS' : code;
+                  return (
+                    <a
+                      key={code}
+                      href={href}
+                      hrefLang={hrefLang}
+                      aria-current={lang === code ? 'page' : undefined}
+                      onClick={(e) => {
+                        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+                          return;
+                        }
+                        e.preventDefault();
+                        switchLanguage(code);
+                      }}
+                      className={`px-2 py-1 rounded-md text-[11px] font-extrabold uppercase leading-none transition-colors cursor-pointer ${
+                        lang === code
+                          ? 'bg-[#ffd43b] text-[#0d261c]'
+                          : 'text-[#dce8e2] hover:text-white'
+                      }`}
+                    >
+                      {code}
+                    </a>
+                  );
+                })}
               </div>
             </div>
           </div>
@@ -433,7 +740,7 @@ export default function App() {
             {!heroImgFailed && (
               <img
                 src={HERO_IMG}
-                alt="Aerodrom Nikola Tesla Beograd — Terminal 2 u zalazak sunca"
+                alt={t.heroImgAlt}
                 width={1920}
                 height={1080}
                 fetchPriority="high"
@@ -521,7 +828,7 @@ export default function App() {
 
               {/* Simplified 2-Step Zone-Based Booking Card */}
               <div className="lg:col-span-5 lg:col-start-8">
-                <BookingCard lang={lang} />
+                <BookingCard lang={lang} pricing={activePricing} t={t} contact={contact} />
               </div>
             </div>
           </section>
@@ -530,7 +837,7 @@ export default function App() {
           <div className="bg-white border-b border-[#dfe7e2] py-4">
             <div className="max-w-[1180px] mx-auto px-4 sm:px-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm">
               <a
-                href={GOOGLE_REVIEWS_URL}
+                href={contact.googleReviewsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 font-bold text-[#0d261c] hover:text-[#9e7b00] transition-colors"
@@ -565,10 +872,7 @@ export default function App() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-10">
-                {ZONES.map((zone) => {
-                  const info = zoneTitles[zone.id];
-                  const eur = rsdToApproxEur(zone.basePriceRsd);
-
+                {zoneCards.map((zone) => {
                   return (
                     <button
                       key={zone.id}
@@ -583,7 +887,7 @@ export default function App() {
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span className="text-xs font-extrabold uppercase tracking-wider text-[#9e7b00]">
-                            {info.label}
+                            {zone.label}
                           </span>
                           {zone.featured && (
                             <span className="text-[11px] font-bold text-[#6a4f00]">
@@ -592,7 +896,7 @@ export default function App() {
                           )}
                         </div>
                         <h3 className="font-display font-extrabold text-lg text-[#0d261c] leading-snug mb-6">
-                          {info.title}
+                          {zone.title}
                         </h3>
                       </div>
 
@@ -604,7 +908,7 @@ export default function App() {
                           <span className="text-sm font-bold text-[#5a6b63]">RSD</span>
                         </div>
                         <p className="text-xs font-bold text-[#4f6259] mt-1 tabular-nums">
-                          ≈ {eur} EUR · {zone.id === 'z4' ? t.pExtraKm : t.pOneWay}
+                          ≈ {zone.approxEur} EUR · {zone.isOpen ? t.pExtraKm : t.pOneWay}
                         </p>
                         <div className="mt-4 pt-3 border-t border-[#dfe7e2] flex items-center justify-between text-xs font-bold text-[#0d261c]">
                           <span>{t.clickZoneHint}</span>
@@ -718,7 +1022,7 @@ export default function App() {
                   {!arrivalsImgFailed ? (
                     <img
                       src={ARRIVALS_IMG}
-                      alt="Putnici u dolaznom terminalu aerodroma"
+                      alt={t.arrivalsImgAlt}
                       width={1200}
                       height={896}
                       loading="lazy"
@@ -733,6 +1037,107 @@ export default function App() {
                     </div>
                   )}
                 </div>
+              </div>
+            </div>
+          </section>
+
+          {/* Corporate & Business Partnership */}
+          <section
+            id="poslovna-saradnja"
+            aria-labelledby="corporate-partnership-title"
+            className="scroll-mt-20 bg-white py-16 sm:py-20 border-b border-[#dfe7e2]"
+          >
+            <div className="max-w-[1180px] mx-auto px-4 sm:px-5">
+              {/* Top Executive Split: Editorial Copy + Corporate Transfer Photo */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+                <div className="lg:col-span-6 flex flex-col justify-center">
+                  <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-[#9e7b00]">
+                    {t.corpKicker}
+                  </p>
+                  <h2
+                    id="corporate-partnership-title"
+                    className="font-display font-extrabold text-[clamp(1.75rem,3.3vw,2.5rem)] leading-tight tracking-tight text-[#0d261c] mt-2 mb-5 text-balance"
+                  >
+                    {t.corpTitle}
+                  </h2>
+                  <div className="space-y-4 text-[#45574f] text-sm sm:text-base leading-relaxed max-w-xl">
+                    <p>{t.corpDesc1}</p>
+                    <p>{t.corpDesc2}</p>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-6 flex flex-col">
+                  <div className="relative rounded-2xl overflow-hidden border border-[#dfe7e2] bg-[#0d261c] flex-1 min-h-[260px] sm:min-h-[340px]">
+                    {!corpImgFailed ? (
+                      <img
+                        src={CORPORATE_IMG}
+                        alt={t.corpImgAlt}
+                        width={1200}
+                        height={896}
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={() => setCorpImgFailed(true)}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center text-white bg-gradient-to-br from-[#0d261c] to-[#153a2b]">
+                        <Briefcase className="w-10 h-10 text-[#ffd43b] mb-3" />
+                        <p className="font-display font-bold text-lg">{t.corpKicker}</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 6 Corporate Partnership Benefits */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-10">
+                {corporateBenefits.map((benefit, idx) => {
+                  const Icon = benefit.icon;
+                  return (
+                    <div
+                      key={idx}
+                      className="bg-[#f4f7f5] border border-[#dfe7e2] rounded-2xl p-5 flex items-start gap-3.5"
+                    >
+                      <div className="w-10 h-10 rounded-xl bg-[#0d261c] text-[#ffd43b] grid place-items-center shrink-0">
+                        <Icon className="w-5 h-5" aria-hidden="true" />
+                      </div>
+                      <p className="text-sm font-semibold text-[#13211b] leading-snug pt-0.5">
+                        {benefit.text}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Closing Partnership Call-To-Action */}
+              <div className="mt-8 rounded-2xl bg-gradient-to-r from-[#0d261c] to-[#153a2b] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6 border border-[#ffd43b]/20">
+                <div className="max-w-xl">
+                  <h3 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight text-white">
+                    {t.corpCtaTitle}
+                  </h3>
+                  <p className="text-sm sm:text-base text-[#dce8e2] mt-1.5 leading-relaxed">
+                    {t.corpCtaText}
+                  </p>
+                </div>
+
+                <a
+                  href={corporateWaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() =>
+                    trackEvent('contact_click', {
+                      method: 'whatsapp',
+                      location: 'corporate_partnership',
+                    })
+                  }
+                  aria-label={`${t.corpCtaBtn} — WhatsApp`}
+                  className="inline-flex items-center justify-center gap-2.5 bg-[#ffd43b] hover:bg-[#ffe270] text-[#0d261c] px-6 py-4 rounded-xl font-extrabold text-xs sm:text-sm uppercase tracking-[0.04em] transition-transform duration-150 hover:-translate-y-0.5 shadow-[0_10px_28px_rgba(0,0,0,0.28)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ffd43b] shrink-0 text-center"
+                >
+                  <WhatsAppIcon className="w-5 h-5 shrink-0" />
+                  <span>{t.corpCtaBtn}</span>
+                  <ArrowUpRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </a>
               </div>
             </div>
           </section>
@@ -795,7 +1200,7 @@ export default function App() {
 
                 <article className="md:col-span-2 bg-[#f4f7f5] border border-[#dfe7e2] rounded-2xl p-6">
                   <div className="w-10 h-10 rounded-xl bg-[#fff5c9] text-[#6a4f00] grid place-items-center mb-4">
-                    <CreditCard className="w-5 h-5" />
+                    <MessageSquare className="w-5 h-5" />
                   </div>
                   <h3 className="font-display font-extrabold text-base text-[#0d261c] mb-2">
                     {t.f5t}
@@ -841,7 +1246,7 @@ export default function App() {
                   {!sedanImgFailed ? (
                     <img
                       src={SEDAN_IMG}
-                      alt="Book&Go putničko vozilo za aerodromski transfer"
+                      alt={t.sedanImgAlt}
                       width={1200}
                       height={670}
                       loading="lazy"
@@ -910,7 +1315,7 @@ export default function App() {
 
               <div className="text-center mt-8">
                 <a
-                  href={GOOGLE_REVIEWS_URL}
+                  href={contact.googleReviewsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 border border-[#0d261c] text-[#0d261c] hover:bg-[#0d261c] hover:text-[#ffd43b] px-5 py-2.5 rounded-xl font-extrabold text-sm transition-colors"
@@ -1011,9 +1416,9 @@ export default function App() {
               </div>
 
               <div className="lg:col-span-2">
-                <h4 className="font-display font-extrabold text-xs uppercase tracking-wider text-[#ffd43b] mb-3">
+                <h3 className="font-display font-extrabold text-xs uppercase tracking-wider text-[#ffd43b] mb-3">
                   {t.footLinks}
-                </h4>
+                </h3>
                 <div className="flex flex-col gap-2 text-sm text-[#c2d2ca]">
                   <a href="#kalkulator" className="hover:text-[#ffd43b]">{t.navBooking}</a>
                   <a href="#cene" className="hover:text-[#ffd43b]">{t.navPrices}</a>
@@ -1024,9 +1429,9 @@ export default function App() {
               </div>
 
               <div className="lg:col-span-3">
-                <h4 className="font-display font-extrabold text-xs uppercase tracking-wider text-[#ffd43b] mb-3">
+                <h3 className="font-display font-extrabold text-xs uppercase tracking-wider text-[#ffd43b] mb-3">
                   {t.footContact}
-                </h4>
+                </h3>
                 <div className="space-y-2 text-sm text-[#c2d2ca]">
                   <div className="flex items-center gap-3">
                     <a
@@ -1048,29 +1453,29 @@ export default function App() {
                     </a>
                   </div>
                   <a
-                    href={`tel:+${PHONE_E164}`}
+                    href={`tel:+${contact.phoneE164}`}
                     className="block font-bold text-white hover:text-[#ffd43b] tabular-nums"
                   >
-                    {PHONE_DISPLAY}
+                    {contact.phoneDisplay}
                   </a>
                   <a
-                    href={`mailto:${EMAIL_ADDRESS}`}
+                    href={`mailto:${contact.email}`}
                     className="inline-flex items-center gap-1.5 text-[#d7e5de] hover:text-[#ffd43b] transition-colors break-all"
                   >
                     <Mail className="w-3.5 h-3.5 text-[#ffd43b] shrink-0" />
-                    <span>{EMAIL_ADDRESS}</span>
+                    <span>{contact.email}</span>
                   </a>
                   <p>{t.footAvail}</p>
                 </div>
               </div>
 
               <div className="lg:col-span-3">
-                <h4 className="font-display font-extrabold text-xs uppercase tracking-wider text-[#ffd43b] mb-3">
+                <h3 className="font-display font-extrabold text-xs uppercase tracking-wider text-[#ffd43b] mb-3">
                   {t.footSocial}
-                </h4>
+                </h3>
                 <div className="flex flex-col gap-2.5 text-sm text-[#c2d2ca]">
                   <a
-                    href={GOOGLE_REVIEWS_URL}
+                    href={contact.googleReviewsUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 hover:text-[#ffd43b] transition-colors"
@@ -1079,7 +1484,7 @@ export default function App() {
                     <span>Google ({t.trustRating})</span>
                   </a>
                   <a
-                    href={FACEBOOK_URL}
+                    href={contact.facebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 hover:text-[#ffd43b] transition-colors"
@@ -1088,7 +1493,7 @@ export default function App() {
                     <span>Facebook</span>
                   </a>
                   <a
-                    href={INSTAGRAM_URL}
+                    href={contact.instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-2 hover:text-[#ffd43b] transition-colors"
@@ -1142,9 +1547,9 @@ export default function App() {
             <ViberIcon className="w-5 h-5" />
           </a>
           <a
-            href={`tel:+${PHONE_E164}`}
+            href={`tel:+${contact.phoneE164}`}
             onClick={() => trackEvent('contact_click', { method: 'phone', location: 'floating' })}
-            title={PHONE_DISPLAY}
+            title={contact.phoneDisplay}
             aria-label="Call"
             className="w-11 h-11 rounded-full bg-[#0d261c] border border-[#ffd43b]/50 text-[#ffd43b] grid place-items-center shadow-lg hover:scale-105 transition-transform"
           >

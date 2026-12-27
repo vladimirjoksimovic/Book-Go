@@ -3,10 +3,36 @@ import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {resolveFrontendFirebaseBuildConfig} from './server/frontendFirebaseConfig.ts';
+
+const VIRTUAL_FIREBASE_CONFIG_ID = 'virtual:bookandgo-firebase-config';
+const RESOLVED_VIRTUAL_FIREBASE_CONFIG_ID = `\0${VIRTUAL_FIREBASE_CONFIG_ID}`;
 
 export default defineConfig(() => {
   return {
     plugins: [
+      {
+        name: 'bookandgo-firebase-config',
+        configResolved() {
+          // Fail fast during staging/production builds if VITE_FIREBASE_* is incomplete or targets sandbox
+          resolveFrontendFirebaseBuildConfig(process.env, {projectRoot: __dirname});
+        },
+        resolveId(id) {
+          if (id === VIRTUAL_FIREBASE_CONFIG_ID) {
+            return RESOLVED_VIRTUAL_FIREBASE_CONFIG_ID;
+          }
+          return null;
+        },
+        load(id) {
+          if (id === RESOLVED_VIRTUAL_FIREBASE_CONFIG_ID) {
+            const resolved = resolveFrontendFirebaseBuildConfig(process.env, {
+              projectRoot: __dirname,
+            });
+            return `export default Object.freeze(${JSON.stringify(resolved.config)});\n`;
+          }
+          return null;
+        },
+      },
       react(),
       tailwindcss(),
       // Copies src/assets into dist/ so root-relative URLs like
@@ -37,6 +63,20 @@ export default defineConfig(() => {
       dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined;
+            if (id.includes('firebase')) return 'vendor-firebase';
+            if (id.includes('@vis.gl/react-google-maps')) return 'vendor-maps';
+            if (id.includes('lucide-react')) return 'vendor-icons';
+            if (id.includes('/react-dom/') || id.includes('/react/')) return 'vendor-react';
+            return undefined;
+          },
+        },
       },
     },
     server: {

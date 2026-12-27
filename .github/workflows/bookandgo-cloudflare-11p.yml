@@ -1,0 +1,215 @@
+name: "Book&Go — 11P: Workerd, CPU Benchmark & Firestore Emulator"
+
+on:
+  workflow_dispatch:
+    inputs:
+      benchmark_iterations:
+        description: "Number of measured requests per endpoint in real local workerd (minimum 30)"
+        required: false
+        default: "30"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bookandgo-11p-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  workerd-smoke-and-cpu:
+    name: "Test A & B — Cloudflare workerd Smoke & CPU Benchmark"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Verify required repository files are present
+        run: |
+          REQUIRED_FILES=(
+            "vite.config.ts"
+            "server/frontendFirebaseConfig.ts"
+            "server/runtimeConfig.ts"
+            "server/seoService.ts"
+            "src/data/zones.ts"
+            "src/data/translations.ts"
+            "cloudflare/worker.ts"
+            "cloudflare/wrangler.staging.jsonc"
+            "cloudflare/empty-vite-stub.ts"
+            "firestore.rules"
+          )
+          MISSING=0
+          for f in "${REQUIRED_FILES[@]}"; do
+            if [ ! -f "$f" ]; then
+              echo "MISSING REQUIRED FILE: $f"
+              MISSING=1
+            fi
+          done
+          if [ "$MISSING" -ne 0 ]; then
+            echo "Incomplete GitHub upload detected (remember GitHub Web UI has a 100-file upload limit; use git push or upload missing folders preserving exact paths)."
+            exit 1
+          fi
+
+      - name: Install dependencies (npm ci)
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build production frontend bundle
+        env:
+          VITE_FIREBASE_PROJECT_ID: demo-bookandgo-11p
+          VITE_FIREBASE_API_KEY: demo-11p-test-only-not-a-real-key
+          VITE_FIREBASE_AUTH_DOMAIN: demo-bookandgo-11p.firebaseapp.com
+          VITE_FIREBASE_APP_ID: "1:000000000000:web:demo11p0000"
+        run: npm run build
+
+      - name: Record runner and Wrangler runtime versions
+        run: |
+          mkdir -p data/reports
+          {
+            echo "Node: $(node -v)"
+            echo "npm: $(npm -v)"
+            echo "CPU: $(lscpu | grep 'Model name' || uname -m)"
+            echo "Wrangler: $(npx --yes wrangler@4.177.0 --version)"
+          } | tee data/reports/11p-runner-env.txt
+
+      - name: Run Test A (workerd smoke) and Test B (30+ req CPU & latency benchmark)
+        env:
+          BENCHMARK_ITERATIONS: ${{ inputs.benchmark_iterations || '30' }}
+        run: |
+          npx tsx scripts/run-workerd-11p.ts --iterations "${BENCHMARK_ITERATIONS}" 2>&1 | tee data/reports/11p-workerd.log
+          if [ -f data/reports/11p-workerd-summary.md ]; then
+            cat data/reports/11p-workerd-summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload workerd smoke & CPU benchmark artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bookandgo-11p-workerd-and-cpu
+          retention-days: 14
+          path: |
+            data/reports/11p-runner-env.txt
+            data/reports/11p-workerd.log
+            data/reports/11p-workerd-smoke.json
+            data/reports/11p-cpu-benchmark.json
+            data/reports/11p-cpu-benchmark.csv
+            data/reports/11p-workerd-summary.md
+
+  firestore-emulator-jdk21:
+    name: "Test C — Firestore Local Emulator Suite (JDK 21)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Install dependencies (npm ci)
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Record JDK 21 & Firebase CLI versions
+        run: |
+          mkdir -p data/reports
+          {
+            java -version 2>&1
+            echo "Firebase CLI: $(npx --yes firebase-tools@latest --version)"
+          } | tee data/reports/11p-emulator-env.txt
+
+      - name: Run Firestore security rules tests against local emulator (demo-bookandgo-rules)
+        run: |
+          npx --yes firebase-tools@latest emulators:exec \
+            --only firestore \
+            --project demo-bookandgo-rules \
+            "npx tsx scripts/run-firestore-emulator-11p.ts" 2>&1 | tee data/reports/11p-firestore-emulator.log
+          if [ -f data/reports/11p-firestore-emulator.md ]; then
+            cat data/reports/11p-firestore-emulator.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Firestore Emulator test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bookandgo-11p-firestore-emulator
+          retention-days: 14
+          path: |
+            data/reports/11p-emulator-env.txt
+            data/reports/11p-firestore-emulator.log
+            data/reports/11p-firestore-emulator.json
+            data/reports/11p-firestore-emulator.md
+
+  regression-and-isolation:
+    name: "Test D & E — Regression Suite & Worker Isolation"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies (npm ci)
+        run: npm ci --legacy-peer-deps --no-audit --no-fund
+
+      - name: Build frontend bundle for Test E bundle scan
+        env:
+          VITE_FIREBASE_PROJECT_ID: demo-bookandgo-11p
+          VITE_FIREBASE_API_KEY: demo-11p-test-only-not-a-real-key
+          VITE_FIREBASE_AUTH_DOMAIN: demo-bookandgo-11p.firebaseapp.com
+          VITE_FIREBASE_APP_ID: "1:000000000000:web:demo11p0000"
+        run: npm run build
+
+      - name: Run Test E (Worker & Firestore isolation + fail-closed checks)
+        run: |
+          mkdir -p data/reports
+          npx tsx scripts/test-worker-isolation-11p.ts 2>&1 | tee data/reports/11p-isolation.log
+
+      - name: Run Test D (Full Book&Go release candidate regression suite)
+        env:
+          VITE_FIREBASE_PROJECT_ID: demo-bookandgo-11p
+          VITE_FIREBASE_API_KEY: demo-11p-test-only-not-a-real-key
+          VITE_FIREBASE_AUTH_DOMAIN: demo-bookandgo-11p.firebaseapp.com
+          VITE_FIREBASE_APP_ID: "1:000000000000:web:demo11p0000"
+        run: |
+          npx tsx scripts/verify-release-candidate.ts 2>&1 | tee data/reports/11p-regression.log
+
+      - name: Publish regression summary
+        if: always()
+        run: |
+          {
+            echo "## Test D & E — Regression & Isolation Summary"
+            echo '```text'
+            tail -n 45 data/reports/11p-regression.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload regression & isolation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bookandgo-11p-regression-and-isolation
+          retention-days: 14
+          path: |
+            data/reports/11p-isolation.log
+            data/reports/11p-regression.log
+            data/reports/11p-report.md
