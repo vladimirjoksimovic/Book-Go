@@ -100,14 +100,20 @@ function authHeaderForActor(actor: Actor): Record<string, string> {
   };
 }
 
-function encodeFsValue(value: unknown): Record<string, unknown> {
+const TIMESTAMP_FIELD_NAMES = new Set(['createdAt', 'updatedAt']);
+
+function encodeFsValue(value: unknown, fieldName?: string): Record<string, unknown> {
   if (value === null || value === undefined) return { nullValue: null };
   if (typeof value === 'boolean') return { booleanValue: value };
   if (typeof value === 'number') {
     return Number.isInteger(value) ? { integerValue: String(value) } : { doubleValue: value };
   }
   if (typeof value === 'string') {
-    if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) {
+    if (
+      fieldName &&
+      TIMESTAMP_FIELD_NAMES.has(fieldName) &&
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)
+    ) {
       return { timestampValue: value };
     }
     return { stringValue: value };
@@ -118,7 +124,7 @@ function encodeFsValue(value: unknown): Record<string, unknown> {
   if (typeof value === 'object') {
     const fields: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      fields[k] = encodeFsValue(v);
+      fields[k] = encodeFsValue(v, k);
     }
     return { mapValue: { fields } };
   }
@@ -128,7 +134,7 @@ function encodeFsValue(value: unknown): Record<string, unknown> {
 function encodeFields(obj: Record<string, unknown>): Record<string, unknown> {
   const fields: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(obj)) {
-    fields[k] = encodeFsValue(v);
+    fields[k] = encodeFsValue(v, k);
   }
   return fields;
 }

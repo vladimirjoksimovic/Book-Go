@@ -55,7 +55,14 @@ const WEAK_SECRET_MARKERS = [
   'default',
 ];
 
-const EPHEMERAL_DEV_QUEUE_KEY = crypto.randomBytes(32);
+// Lazily initialized outside module global scope so Cloudflare workerd does not reject module load.
+let ephemeralDevQueueKey: Buffer | null = null;
+function getEphemeralDevQueueKey(): Buffer {
+  if (!ephemeralDevQueueKey) {
+    ephemeralDevQueueKey = crypto.randomBytes(32);
+  }
+  return ephemeralDevQueueKey;
+}
 
 function isStrictRuntimeEnv(): boolean {
   const raw = (process.env.APP_ENV || '').trim().toLowerCase();
@@ -105,7 +112,7 @@ function deriveQueueEncryptionKeys(options: {
   const devFallback = chosen || process.env.QUOTE_SIGNING_SECRET?.trim() || '';
   const primary = devFallback
     ? crypto.createHash('sha256').update(devFallback).digest()
-    : EPHEMERAL_DEV_QUEUE_KEY;
+    : getEphemeralDevQueueKey();
 
   const prevRaw =
     options.previousQueueEncryptionSecret?.trim() ||

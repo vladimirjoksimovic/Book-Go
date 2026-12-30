@@ -140,8 +140,15 @@ const WEAK_SECRET_MARKERS = [
   'default',
 ];
 
-// In-memory random fallback secret ONLY allowed in local development (never staging/production)
-const EPHEMERAL_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
+// In-memory random fallback secret ONLY allowed in local development (never staging/production).
+// Lazily initialized outside module global scope so Cloudflare workerd does not reject module load.
+let ephemeralFallbackSecret: string | null = null;
+function getEphemeralFallbackSecret(): string {
+  if (!ephemeralFallbackSecret) {
+    ephemeralFallbackSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return ephemeralFallbackSecret;
+}
 
 function isStrictSecretEnv(): boolean {
   const appEnv = (process.env.APP_ENV || '').trim().toLowerCase();
@@ -267,7 +274,7 @@ export class RoutePricingService {
       }
     }
 
-    this.signingSecret = configuredSecret || EPHEMERAL_FALLBACK_SECRET;
+    this.signingSecret = configuredSecret || getEphemeralFallbackSecret();
     const prevRaw =
       options.previousSigningSecret?.trim() ||
       process.env.QUOTE_SIGNING_SECRET_PREVIOUS?.trim() ||

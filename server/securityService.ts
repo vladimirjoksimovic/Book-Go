@@ -443,7 +443,14 @@ const WEAK_RATE_SALT_MARKERS = [
   'default',
 ];
 
-const EPHEMERAL_HASH_SALT = crypto.randomBytes(16).toString('hex');
+// Lazily initialized outside module global scope so Cloudflare workerd does not reject module load.
+let ephemeralHashSalt: string | null = null;
+function getEphemeralHashSalt(): string {
+  if (!ephemeralHashSalt) {
+    ephemeralHashSalt = crypto.randomBytes(16).toString('hex');
+  }
+  return ephemeralHashSalt;
+}
 
 function isStrictRateEnv(): boolean {
   const appEnv = (process.env.APP_ENV || '').trim().toLowerCase();
@@ -501,7 +508,7 @@ export class PersistentRateLimiter {
     this.diskFilePath =
       options.diskFilePath || path.resolve(process.cwd(), 'data', 'rate-limits.json');
     this.hashSalt =
-      configuredSalt || process.env.QUOTE_SIGNING_SECRET?.trim() || EPHEMERAL_HASH_SALT;
+      configuredSalt || process.env.QUOTE_SIGNING_SECRET?.trim() || getEphemeralHashSalt();
     this.diskState = this.disableDiskFallback ? {} : this.loadDiskState();
   }
 
