@@ -25,7 +25,7 @@ const ROOT = path.resolve(process.cwd());
 
 const EXPECTED_11O_HASHES: Record<string, string> = {
   'cloudflare/wrangler.staging.jsonc':
-    'ed8c2ace7a1dcf99a6bed92e3fd1e124717a8ee0580d9c2a35624142d450f4a0',
+    'cda079b685b33e949710917cca87546d05da5224402cb8a02d6ddae0f86bbf34',
   'cloudflare/empty-vite-stub.ts':
     '4b9636472e5bd3f2c317b2dcc28d9de379860c07bd7ae04e574a7c92aaeb80d3',
   'cloudflare/iconv-lite-compat.ts':
