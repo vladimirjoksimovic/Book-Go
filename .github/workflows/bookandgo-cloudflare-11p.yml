@@ -16,6 +16,10 @@ concurrency:
   group: bookandgo-11p-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   workerd-smoke-and-cpu:
     name: "Test A & B — Cloudflare workerd Smoke & CPU Benchmark"
@@ -70,6 +74,7 @@ jobs:
 
       - name: Record runner and Wrangler runtime versions
         run: |
+          set -o pipefail
           mkdir -p data/reports
           {
             echo "Node: $(node -v)"
@@ -82,10 +87,15 @@ jobs:
         env:
           BENCHMARK_ITERATIONS: ${{ inputs.benchmark_iterations || '30' }}
         run: |
+          set -o pipefail
+          set +e
           npx tsx scripts/run-workerd-11p.ts --iterations "${BENCHMARK_ITERATIONS}" 2>&1 | tee data/reports/11p-workerd.log
+          STEP_EXIT=$?
+          set -e
           if [ -f data/reports/11p-workerd-summary.md ]; then
             cat data/reports/11p-workerd-summary.md >> "$GITHUB_STEP_SUMMARY"
           fi
+          exit "${STEP_EXIT}"
 
       - name: Upload workerd smoke & CPU benchmark artifacts
         if: always()
@@ -126,6 +136,7 @@ jobs:
 
       - name: Record JDK 21 & Firebase CLI versions
         run: |
+          set -o pipefail
           mkdir -p data/reports
           {
             java -version 2>&1
@@ -134,13 +145,18 @@ jobs:
 
       - name: Run Firestore security rules tests against local emulator (demo-bookandgo-rules)
         run: |
+          set -o pipefail
+          set +e
           npx --yes firebase-tools@latest emulators:exec \
             --only firestore \
             --project demo-bookandgo-rules \
             "npx tsx scripts/run-firestore-emulator-11p.ts" 2>&1 | tee data/reports/11p-firestore-emulator.log
+          STEP_EXIT=$?
+          set -e
           if [ -f data/reports/11p-firestore-emulator.md ]; then
             cat data/reports/11p-firestore-emulator.md >> "$GITHUB_STEP_SUMMARY"
           fi
+          exit "${STEP_EXIT}"
 
       - name: Upload Firestore Emulator test artifacts
         if: always()
@@ -181,6 +197,7 @@ jobs:
 
       - name: Run Test E (Worker & Firestore isolation + fail-closed checks)
         run: |
+          set -o pipefail
           mkdir -p data/reports
           npx tsx scripts/test-worker-isolation-11p.ts 2>&1 | tee data/reports/11p-isolation.log
 
@@ -191,6 +208,7 @@ jobs:
           VITE_FIREBASE_AUTH_DOMAIN: demo-bookandgo-11p.firebaseapp.com
           VITE_FIREBASE_APP_ID: "1:000000000000:web:demo11p0000"
         run: |
+          set -o pipefail
           npx tsx scripts/verify-release-candidate.ts 2>&1 | tee data/reports/11p-regression.log
 
       - name: Publish regression summary
