@@ -12,7 +12,6 @@
  *   per endpoint AND Linux `/proc/<workerd_pid>/stat` process CPU ticks (honestly labeled as
  *   local runtime benchmark — NOT Cloudflare production edge CPU confirmation).
  */
-import assert from 'node:assert/strict';
 import { execSync, spawn, type ChildProcess } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -305,12 +304,14 @@ function startIsolatedMockInfra(saPublicKeyPem: string, authPublicKeyPem: string
         const parsed = JSON.parse(rawBody || '{}') as {
           writes?: Array<{
             update?: { name: string; fields?: Record<string, unknown> };
+            updateMask?: { fieldPaths?: string[] };
             delete?: string;
+            verify?: string;
             currentDocument?: { exists?: boolean; updateTime?: string };
           }>;
         };
         for (const w of parsed.writes || []) {
-          const fullName = w.update?.name || w.delete || '';
+          const fullName = w.update?.name || w.delete || w.verify || '';
           const rel = fullName.replace(`${docNamePrefix}/`, '');
           const [col, id] = rel.split('/');
           if (!col || !id) continue;
@@ -319,20 +320,25 @@ function startIsolatedMockInfra(saPublicKeyPem: string, authPublicKeyPem: string
             return sendJson(409, { error: { code: 409, status: 'ALREADY_EXISTS', message: 'Document exists' } });
           }
           if (w.currentDocument?.exists === true && !existing) {
-            return sendJson(404, { error: { code: 404, status: 'NOT_FOUND', message: 'Document not found' } });
+            return sendJson(412, { error: { code: 412, status: 'FAILED_PRECONDITION', message: 'Document not found' } });
           }
           if (w.currentDocument?.updateTime && existing?.updateTime !== w.currentDocument.updateTime) {
-            return sendJson(400, { error: { code: 400, status: 'FAILED_PRECONDITION', message: 'updateTime mismatch' } });
+            return sendJson(412, { error: { code: 412, status: 'FAILED_PRECONDITION', message: 'updateTime mismatch' } });
           }
         }
         const writeResults: Array<{ updateTime: string }> = [];
         for (const w of parsed.writes || []) {
-          const fullName = w.update?.name || w.delete || '';
+          const fullName = w.update?.name || w.delete || w.verify || '';
           const rel = fullName.replace(`${docNamePrefix}/`, '');
           const [col, id] = rel.split('/');
           const ts = nextTime();
           if (w.update && col && id) {
-            ensureCol(col).set(id, { fields: w.update.fields || {}, updateTime: ts });
+            const existing = ensureCol(col).get(id);
+            const nextFields =
+              w.updateMask?.fieldPaths && existing
+                ? { ...existing.fields, ...(w.update.fields || {}) }
+                : { ...(w.update.fields || {}) };
+            ensureCol(col).set(id, { fields: nextFields, updateTime: ts });
           } else if (w.delete && col && id) {
             ensureCol(col).delete(id);
           }
@@ -515,7 +521,7 @@ async function main(): Promise<void> {
     '--var',
     'ENABLE_GCP_METADATA_AUTH:false',
     '--var',
-    `LOCAL_MOCK_FIRESTORE_BASE_URL:${mockOrigin}/v1`,
+    `LOCAL_MOCK_FIRESTORE_BASE_URL:${mockOrigin}`,
     '--var',
     `LOCAL_MOCK_ROUTES_ENDPOINT:${mockOrigin}/routes/v2:computeRoutes`,
     '--var',
@@ -682,37 +688,68 @@ async function main(): Promise<void> {
       detail: `length=${robotsTxt.length}B, hasStagingDisallow=${robotsTxt.includes('Disallow: /')}`,
     });
 
-    // 3. GET /sitemap.xml
+    // 3. GET /sitemap.xml (staging/non-production MUST fail-closed 404 + noindex per server.ts:130-140)
     const sitemapRes = await fetch(`${workerOrigin}/sitemap.xml`);
-    const sitemapXml = await sitemapRes.text();
+    const sitemapBody = await sitemapRes.text();
     const sitemapCt = sitemapRes.headers.get('content-type') || '';
+    const sitemapRobots = sitemapRes.headers.get('x-robots-tag') || '';
+    const sitemapCache = sitemapRes.headers.get('cache-control') || '';
     const sitemapOk =
-      sitemapRes.status === 200 &&
-      (sitemapCt.includes('xml')) &&
-      sitemapXml.includes('<urlset');
+      sitemapRes.status === 404 &&
+      /noindex/i.test(sitemapRobots) &&
+      /no-store/i.test(sitemapCache) &&
+      /PUBLIC_SITE_URL/i.test(sitemapBody);
     recordSmoke({
-      name: 'XML Sitemap',
+      name: 'Sitemap Disabled in Staging (404 + noindex)',
       route: 'GET /sitemap.xml',
       status: sitemapOk ? 'PASS' : 'FAIL',
       httpStatus: sitemapRes.status,
       contentType: sitemapCt,
-      detail: `length=${sitemapXml.length}B, hasUrlset=${sitemapXml.includes('<urlset')}`,
+      detail: `expected=404+noindex+no-store (staging policy), X-Robots-Tag="${sitemapRobots}", Cache-Control="${sitemapCache}"`,
     });
 
-    // 4. GET /api/health (probe ONLY — do NOT add /api/health just for test!)
+    // 3b. Localized UTF-8 SSR routes (/en and /ru) with staging noindex
+    for (const [localePath, expectedLang] of [
+      ['/en', 'en'],
+      ['/ru', 'ru'],
+    ] as const) {
+      const locRes = await fetch(`${workerOrigin}${localePath}`);
+      const locHtml = await locRes.text();
+      const locCt = locRes.headers.get('content-type') || '';
+      const locRobots = locRes.headers.get('x-robots-tag') || '';
+      const locOk =
+        locRes.status === 200 &&
+        /text\/html/i.test(locCt) &&
+        /utf-8/i.test(locCt) &&
+        /noindex/i.test(locRobots) &&
+        locHtml.includes(`<html lang="${expectedLang}"`);
+      recordSmoke({
+        name: `SSR Localized UTF-8 Page (${expectedLang.toUpperCase()})`,
+        route: `GET ${localePath}`,
+        status: locOk ? 'PASS' : 'FAIL',
+        httpStatus: locRes.status,
+        contentType: locCt,
+        detail: `utf8=${/utf-8/i.test(locCt)}, langAttr=${locHtml.includes(`<html lang="${expectedLang}"`)}, stagingNoindex=${/noindex/i.test(locRobots)}`,
+      });
+    }
+
+    // 4. GET /api/health
     const healthRes = await fetch(`${workerOrigin}/api/health`);
     const healthCt = healthRes.headers.get('content-type') || '';
-    await healthRes.text();
+    const healthJson = (await healthRes.json().catch(() => null)) as any;
+    const healthOk =
+      healthRes.status === 200 &&
+      healthCt.includes('application/json') &&
+      healthJson?.ok === true &&
+      healthJson?.status === 'ok' &&
+      healthJson?.appEnv === 'staging';
     recordSmoke({
-      name: 'Health Endpoint Probe (not implemented by design)',
+      name: 'Health Endpoint (Staging)',
       route: 'GET /api/health',
-      status: 'INFO',
+      status: healthOk ? 'PASS' : 'FAIL',
       httpStatus: healthRes.status,
       contentType: healthCt,
-      detail:
-        healthRes.status === 404
-          ? 'Not defined in server.ts (404 as expected — not added just for test)'
-          : `Returned HTTP ${healthRes.status}`,
+      detail: `ok=${Boolean(healthJson?.ok)}, status=${healthJson?.status}, appEnv=${healthJson?.appEnv}`,
     });
 
     // 5. POST /api/quote
@@ -784,174 +821,203 @@ async function main(): Promise<void> {
 
     // =========================================================================
     // TEST B — REAL WORKERD CPU & LATENCY BENCHMARK (30+ REQUESTS PER ENDPOINT)
+    // Only runs when Test A smoke checks (including POST /api/quote) succeeded!
+    // Uses distinct RFC 5737 synthetic client IPs (X-Forwarded-For) so 30+ req
+    // benchmarks exercise real persistent Firestore rate limiting WITHOUT
+    // weakening production per-IP rate limits (30/10m quotes, 5/10m bookings).
     // =========================================================================
-    const clkTck = getLinuxClkTck();
-    const workerdPids = child.pid ? findWorkerdPids(child.pid) : [];
-    console.log(
-      `\n[INFO] Starting Test B real workerd benchmark (${warmupCount} warmup + ${iterations} measured req/endpoint; tracked workerd PIDs=${workerdPids.join(',') || 'none'})`
-    );
+    const smokePreBenchFailed = smokeResults.filter((r) => r.status === 'FAIL').length;
+    let benchGateFailure = '';
 
-    const runEndpointBench = async (
-      endpoint: string,
-      method: string,
-      execOne: (idx: number, isWarmup: boolean) => Promise<Response>
-    ): Promise<EndpointBenchmarkResult> => {
-      for (let w = 0; w < warmupCount; w++) {
-        const res = await execOne(w, true);
-        await res.arrayBuffer();
-      }
-
-      const logLenBefore = wranglerLogs.length;
-      const cpuTicksBefore = readLinuxProcCpuTicks(workerdPids);
-      const samples: number[] = [];
-      let succeeded = 0;
-      let failed = 0;
-
-      for (let i = 0; i < iterations; i++) {
-        const t0 = performance.now();
-        try {
-          const res = await execOne(i, false);
-          await res.arrayBuffer();
-          const dt = performance.now() - t0;
-          samples.push(dt);
-          if (res.status >= 200 && res.status < 300) succeeded += 1;
-          else failed += 1;
-        } catch {
-          samples.push(performance.now() - t0);
-          failed += 1;
-        }
-      }
-
-      const cpuTicksAfter = readLinuxProcCpuTicks(workerdPids);
-      const newLogs = wranglerLogs.slice(logLenBefore).join('');
-      const cpuLimitMatches = newLogs.match(/exceeded CPU|Error 1102|CPU time limit/gi) || [];
-
-      let totalBatchCpuMs: number | null = null;
-      let avgCpuMsPerRequest: number | null = null;
-      if (cpuTicksBefore !== null && cpuTicksAfter !== null && cpuTicksAfter >= cpuTicksBefore) {
-        totalBatchCpuMs = Number((((cpuTicksAfter - cpuTicksBefore) / clkTck) * 1000).toFixed(2));
-        avgCpuMsPerRequest = Number((totalBatchCpuMs / iterations).toFixed(2));
-      }
-
-      const result: EndpointBenchmarkResult = {
-        endpoint,
-        method,
-        warmupCount,
-        measuredCount: iterations,
-        succeeded,
-        failed,
-        wallMs: computeStats(samples),
-        workerdProcessCpu: {
-          available: totalBatchCpuMs !== null,
-          totalBatchCpuMs,
-          avgCpuMsPerRequest,
-          method: 'linux_proc_stat_workerd_utime_stime_batch',
-          note:
-            'Local GitHub Linux runner workerd OS process CPU average across batch (not per-request JS microsecond telemetry and NOT Cloudflare production edge CPU confirmation).',
-        },
-        cpuLimitErrorsDetected: cpuLimitMatches.length,
-      };
-      benchmarks.push(result);
+    if (smokePreBenchFailed > 0) {
+      benchGateFailure = `Test B skipped because ${smokePreBenchFailed} Test A smoke check(s) failed.`;
+      console.error(`\n[FAIL] ${benchGateFailure}`);
+    } else {
+      const clkTck = getLinuxClkTck();
+      const workerdPids = child.pid ? findWorkerdPids(child.pid) : [];
       console.log(
-        `  [BENCH] ${method.padEnd(4)} ${endpoint.padEnd(24)} | ok=${succeeded}/${iterations} | wall med=${result.wallMs.median}ms p95=${result.wallMs.p95}ms max=${result.wallMs.max}ms | workerd CPU avg=${avgCpuMsPerRequest !== null ? `${avgCpuMsPerRequest}ms` : 'N/A'} (batch=${totalBatchCpuMs ?? 'N/A'}ms) | cpuLimitErr=${result.cpuLimitErrorsDetected}`
+        `\n[INFO] Starting Test B real workerd benchmark (${warmupCount} warmup + ${iterations} measured req/endpoint; tracked workerd PIDs=${workerdPids.join(',') || 'none'})`
       );
-      return result;
-    };
 
-    // 1) GET /
-    await runEndpointBench('/', 'GET', () => fetch(`${workerOrigin}/`));
+      const runEndpointBench = async (
+        endpoint: string,
+        method: string,
+        execOne: (idx: number, isWarmup: boolean) => Promise<Response>
+      ): Promise<EndpointBenchmarkResult> => {
+        for (let w = 0; w < warmupCount; w++) {
+          const res = await execOne(w, true);
+          await res.arrayBuffer();
+        }
 
-    // 2) POST /api/quote (distinct coordinates per request to avoid hitting in-memory route cache)
-    await runEndpointBench('/api/quote', 'POST', (idx, isWarmup) => {
-      const offset = (isWarmup ? 1000 + idx : idx) * 0.0001;
-      const addr = `Nemanjina ${10 + idx}${isWarmup ? 'W' : ''}, Beograd`;
-      return fetch(`${workerOrigin}/api/quote`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          direction: 'to_airport',
-          origin: { lat: Number((44.81 + offset).toFixed(5)), lng: 20.4612 },
-          destination: TERMINAL_2_FALLBACK_COORDS,
-          pickupAddress: addr,
-          dropoffAddress: 'Aerodrom Nikola Tesla',
-          resolvedAddress: addr,
-          extraStopsCount: 0,
-          waypoints: [],
-        }),
-      });
-    });
+        const logLenBefore = wranglerLogs.length;
+        const cpuTicksBefore = readLinuxProcCpuTicks(workerdPids);
+        const samples: number[] = [];
+        let succeeded = 0;
+        let failed = 0;
 
-    // 3) POST /api/bookings (pre-fetch valid signed quoteTokens so booking benchmark measures booking path only)
-    const bookingQuotes: Array<{ addr: string; quoteToken: string; distanceKm: number; totalRsd: number; approxEur: number }> = [];
-    for (let i = 0; i < warmupCount + iterations; i++) {
-      const addr = `Resavska ${20 + i}, Beograd`;
-      const qr = await fetch(`${workerOrigin}/api/quote`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          direction: 'to_airport',
-          origin: { lat: Number((44.805 + i * 0.0001).toFixed(5)), lng: 20.465 },
-          destination: TERMINAL_2_FALLBACK_COORDS,
-          pickupAddress: addr,
-          dropoffAddress: 'Aerodrom Nikola Tesla',
-          resolvedAddress: addr,
-          extraStopsCount: 0,
-          waypoints: [],
-        }),
+        for (let i = 0; i < iterations; i++) {
+          const t0 = performance.now();
+          try {
+            const res = await execOne(i, false);
+            await res.arrayBuffer();
+            const dt = performance.now() - t0;
+            samples.push(dt);
+            if (res.status >= 200 && res.status < 300) succeeded += 1;
+            else failed += 1;
+          } catch {
+            samples.push(performance.now() - t0);
+            failed += 1;
+          }
+        }
+
+        const cpuTicksAfter = readLinuxProcCpuTicks(workerdPids);
+        const newLogs = wranglerLogs.slice(logLenBefore).join('');
+        const cpuLimitMatches = newLogs.match(/exceeded CPU|Error 1102|CPU time limit/gi) || [];
+
+        let totalBatchCpuMs: number | null = null;
+        let avgCpuMsPerRequest: number | null = null;
+        if (cpuTicksBefore !== null && cpuTicksAfter !== null && cpuTicksAfter >= cpuTicksBefore) {
+          totalBatchCpuMs = Number((((cpuTicksAfter - cpuTicksBefore) / clkTck) * 1000).toFixed(2));
+          avgCpuMsPerRequest = Number((totalBatchCpuMs / iterations).toFixed(2));
+        }
+
+        const result: EndpointBenchmarkResult = {
+          endpoint,
+          method,
+          warmupCount,
+          measuredCount: iterations,
+          succeeded,
+          failed,
+          wallMs: computeStats(samples),
+          workerdProcessCpu: {
+            available: totalBatchCpuMs !== null,
+            totalBatchCpuMs,
+            avgCpuMsPerRequest,
+            method: 'linux_proc_stat_workerd_utime_stime_batch',
+            note:
+              'Local GitHub Linux runner workerd OS process CPU average across batch (not per-request JS microsecond telemetry and NOT Cloudflare production edge CPU confirmation).',
+          },
+          cpuLimitErrorsDetected: cpuLimitMatches.length,
+        };
+        benchmarks.push(result);
+        console.log(
+          `  [BENCH] ${method.padEnd(4)} ${endpoint.padEnd(24)} | ok=${succeeded}/${iterations} | wall med=${result.wallMs.median}ms p95=${result.wallMs.p95}ms max=${result.wallMs.max}ms | workerd CPU avg=${avgCpuMsPerRequest !== null ? `${avgCpuMsPerRequest}ms` : 'N/A'} (batch=${totalBatchCpuMs ?? 'N/A'}ms) | cpuLimitErr=${result.cpuLimitErrorsDetected}`
+        );
+        return result;
+      };
+
+      // 1) GET /
+      await runEndpointBench('/', 'GET', () => fetch(`${workerOrigin}/`));
+
+      // 2) POST /api/quote (distinct coordinates + distinct RFC 5737 client IPs)
+      await runEndpointBench('/api/quote', 'POST', (idx, isWarmup) => {
+        const slot = isWarmup ? idx : warmupCount + idx;
+        const offset = (isWarmup ? 1000 + idx : idx) * 0.0001;
+        const addr = `Nemanjina ${10 + idx}${isWarmup ? 'W' : ''}, Beograd`;
+        return fetch(`${workerOrigin}/api/quote`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Forwarded-For': `198.51.100.${10 + (slot % 220)}`,
+          },
+          body: JSON.stringify({
+            direction: 'to_airport',
+            origin: { lat: Number((44.81 + offset).toFixed(5)), lng: 20.4612 },
+            destination: TERMINAL_2_FALLBACK_COORDS,
+            pickupAddress: addr,
+            dropoffAddress: 'Aerodrom Nikola Tesla',
+            resolvedAddress: addr,
+            extraStopsCount: 0,
+            waypoints: [],
+          }),
+        });
       });
-      assert.equal(qr.status, 200, 'Pre-quote for booking benchmark must succeed');
-      const qj = (await qr.json()) as any;
-      bookingQuotes.push({
-        addr,
-        quoteToken: qj.quoteToken,
-        distanceKm: qj.fare.distanceKm,
-        totalRsd: qj.fare.totalRsd,
-        approxEur: qj.fare.approxEur,
-      });
+
+      // 3) POST /api/bookings (pre-fetch valid signed quoteTokens; abort benchmark cleanly if any pre-quote fails)
+      const bookingQuotes: Array<{ addr: string; quoteToken: string; distanceKm: number; totalRsd: number; approxEur: number }> = [];
+      for (let i = 0; i < warmupCount + iterations; i++) {
+        const addr = `Resavska ${20 + i}, Beograd`;
+        const qr = await fetch(`${workerOrigin}/api/quote`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Forwarded-For': `203.0.113.${10 + (i % 220)}`,
+          },
+          body: JSON.stringify({
+            direction: 'to_airport',
+            origin: { lat: Number((44.805 + i * 0.0001).toFixed(5)), lng: 20.465 },
+            destination: TERMINAL_2_FALLBACK_COORDS,
+            pickupAddress: addr,
+            dropoffAddress: 'Aerodrom Nikola Tesla',
+            resolvedAddress: addr,
+            extraStopsCount: 0,
+            waypoints: [],
+          }),
+        });
+        if (qr.status !== 200) {
+          const errText = await qr.text().catch(() => '');
+          benchGateFailure = `Pre-quote #${i + 1} for /api/bookings benchmark failed with HTTP ${qr.status}: ${errText.slice(0, 200)}`;
+          console.error(`  [FAIL] ${benchGateFailure}`);
+          break;
+        }
+        const qj = (await qr.json()) as any;
+        bookingQuotes.push({
+          addr,
+          quoteToken: qj.quoteToken,
+          distanceKm: qj.fare.distanceKm,
+          totalRsd: qj.fare.totalRsd,
+          approxEur: qj.fare.approxEur,
+        });
+      }
+
+      if (!benchGateFailure) {
+        await runEndpointBench('/api/bookings', 'POST', (idx, isWarmup) => {
+          const slot = isWarmup ? idx : warmupCount + idx;
+          const q = bookingQuotes[slot];
+          return fetch(`${workerOrigin}/api/bookings`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Forwarded-For': `203.0.113.${10 + (slot % 220)}`,
+            },
+            body: JSON.stringify({
+              channel: 'whatsapp',
+              lang: 'sr',
+              direction: 'to_airport',
+              pickupAddress: q.addr,
+              dropoffAddress: 'Aerodrom Nikola Tesla',
+              zoneLabel: 'Zona 2',
+              distanceKm: q.distanceKm,
+              totalRsd: q.totalRsd,
+              approxEur: q.approxEur,
+              date: '2027-03-10',
+              time: '12:00',
+              passengers: 2,
+              bags: 2,
+              extraStopsCount: 0,
+              extraAddresses: [],
+              childSeat: false,
+              flight: 'JU 101',
+              firstName: 'Workerd',
+              lastName: `Bench${slot}`,
+              phone: `+38164200${String(slot).padStart(4, '0')}`,
+              idempotencyKey: `idem_11p_workerd_bench_${slot}`,
+              quoteToken: q.quoteToken,
+            }),
+          });
+        });
+
+        // 4) GET /api/admin/dashboard (authenticated owner JWT + CSRF header against isolated mock Firestore)
+        await runEndpointBench('/api/admin/dashboard', 'GET', () =>
+          fetch(`${workerOrigin}/api/admin/dashboard?period=all`, {
+            headers: {
+              Authorization: `Bearer ${ownerJwt}`,
+              'X-Requested-With': 'BookAndGo-Admin',
+            },
+          })
+        );
+      }
     }
-
-    await runEndpointBench('/api/bookings', 'POST', (idx, isWarmup) => {
-      const slot = isWarmup ? idx : warmupCount + idx;
-      const q = bookingQuotes[slot];
-      return fetch(`${workerOrigin}/api/bookings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          channel: 'whatsapp',
-          lang: 'sr',
-          direction: 'to_airport',
-          pickupAddress: q.addr,
-          dropoffAddress: 'Aerodrom Nikola Tesla',
-          zoneLabel: 'Zona 2',
-          distanceKm: q.distanceKm,
-          totalRsd: q.totalRsd,
-          approxEur: q.approxEur,
-          date: '2027-03-10',
-          time: '12:00',
-          passengers: 2,
-          bags: 2,
-          extraStopsCount: 0,
-          extraAddresses: [],
-          childSeat: false,
-          flight: 'JU 101',
-          firstName: 'Workerd',
-          lastName: `Bench${slot}`,
-          phone: `+38164200${String(slot).padStart(4, '0')}`,
-          idempotencyKey: `idem_11p_workerd_bench_${slot}`,
-          quoteToken: q.quoteToken,
-        }),
-      });
-    });
-
-    // 4) GET /api/admin/dashboard (authenticated owner JWT + CSRF header against isolated mock Firestore)
-    await runEndpointBench('/api/admin/dashboard', 'GET', () =>
-      fetch(`${workerOrigin}/api/admin/dashboard?period=all`, {
-        headers: {
-          Authorization: `Bearer ${ownerJwt}`,
-          'X-Requested-With': 'BookAndGo-Admin',
-        },
-      })
-    );
 
     // Check Node.js compatibility errors in workerd stderr/stdout
     const allLogs = wranglerLogs.join('');
@@ -970,12 +1036,16 @@ async function main(): Promise<void> {
 
     const smokeFailed = smokeResults.filter((r) => r.status === 'FAIL').length;
     const benchFailed = benchmarks.reduce((acc, b) => acc + b.failed, 0);
-    const overallStatus = smokeFailed === 0 && benchFailed === 0 ? 'PASS' : 'FAIL';
+    const overallStatus =
+      smokeFailed === 0 && benchFailed === 0 && !benchGateFailure && benchmarks.length === 4
+        ? 'PASS'
+        : 'FAIL';
 
     const smokePayload = {
       generatedAtUtc: new Date().toISOString(),
       status: overallStatus,
       workerdStarted,
+      benchGateFailure: benchGateFailure || null,
       environment: {
         platform: process.platform,
         arch: process.arch,
@@ -989,6 +1059,7 @@ async function main(): Promise<void> {
     const benchPayload = {
       generatedAtUtc: new Date().toISOString(),
       status: overallStatus,
+      benchGateFailure: benchGateFailure || null,
       cpuVerificationClassification: 'PARTIAL_LOCAL_RUNTIME_BENCHMARK',
       disclaimer:
         'Measured inside local Cloudflare workerd on Linux runner. Local runner CPU != Cloudflare production edge 10ms CPU enforcement. Treat as directional local runtime telemetry.',
@@ -1049,6 +1120,7 @@ async function main(): Promise<void> {
       '',
       '### Test B — Real `workerd` Latency & OS Process CPU Benchmark (Local Runner Telemetry)',
       '> Note: Local `workerd` process CPU is measured via Linux `/proc/<workerd_pid>/stat` across the batch and is NOT identical to Cloudflare production edge 10 ms CPU metering.',
+      ...(benchGateFailure ? ['', `> **Benchmark gate failure:** ${benchGateFailure}`] : []),
       '',
       '| Endpoint | OK / N | Wall Median (ms) | Wall p95 (ms) | Wall Max (ms) | `workerd` CPU Batch (ms) | `workerd` CPU Avg/Req (ms) | CPU Limit Errors |',
       '|---|---:|---:|---:|---:|---:|---:|---:|',
