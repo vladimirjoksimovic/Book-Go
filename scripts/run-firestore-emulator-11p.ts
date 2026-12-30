@@ -618,7 +618,7 @@ async function main(): Promise<void> {
   );
 
   const md = [
-    '## Test C — Firebase Firestore Local Emulator Suite (JDK 21)',
+    '## Test C — Firebase Firestore Local Emulator Suite (JDK 25)',
     '',
     `- Status: **${summaryStatus}** (${passed}/${results.length} PASS, ${failed} FAIL)`,
     `- Local Emulator: \`${emulatorHost}\` | Demo Project: \`${EMULATOR_PROJECT_ID}\` (zero connection to real Firebase)`,

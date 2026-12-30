@@ -12,8 +12,8 @@
  *    required staging parameters MUST fail closed in assertValidRuntimeConfig().
  * 5. GitHub Actions workflow `.github/workflows/bookandgo-cloudflare-11p.yml`
  *    enforces workflow_dispatch only, minimal permissions, timeouts, Node 22,
- *    JDK 21, npm ci, zero secrets, zero wrangler deploy, zero --remote.
- * 6. Protected 11O files integrity & ExcelJS server-side 10ms incompatibility guard.
+ *    JDK 25, npm ci, pipefail, zero secrets, zero wrangler deploy, zero --remote.
+ * 6. Protected 11O/11P.9 Cloudflare adapter files integrity & ExcelJS server-side 10ms incompatibility guard.
  */
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -25,9 +25,11 @@ const ROOT = path.resolve(process.cwd());
 
 const EXPECTED_11O_HASHES: Record<string, string> = {
   'cloudflare/wrangler.staging.jsonc':
-    '6f1262d2165341cf276673ca722138eb62ab68e5707d8d3c772935c0f17c8fda',
+    'ed8c2ace7a1dcf99a6bed92e3fd1e124717a8ee0580d9c2a35624142d450f4a0',
   'cloudflare/empty-vite-stub.ts':
     '4b9636472e5bd3f2c317b2dcc28d9de379860c07bd7ae04e574a7c92aaeb80d3',
+  'cloudflare/iconv-lite-compat.ts':
+    '3c3275ffa4b46dd68bc1d843b281260c5d46ef563fa88d21ba708ec024327a5a',
   'cloudflare/worker.ts':
     'a01bbaf7c5a21750583d831df18936ea0a6521b07e5659d5d1dfeed90bfc5078',
   'scripts/test-cloudflare-workers-11o.ts':
@@ -59,11 +61,11 @@ function main(): void {
   let failed = 0;
   const record = (ok: boolean) => (ok ? (passed += 1) : (failed += 1));
 
-  // 1. 11O files untouched and matching recorded SHA-256
+  // 1. 11O/11P.9 isolated Cloudflare files untouched and matching recorded SHA-256
   record(
-    runCheck('1. All four Zadatak 11O isolated Cloudflare files exist and match exact SHA-256', () => {
+    runCheck('1. All isolated Cloudflare adapter files (11O/11P.9) exist and match exact SHA-256', () => {
       for (const [rel, expected] of Object.entries(EXPECTED_11O_HASHES)) {
-        assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing 11O file: ${rel}`);
+        assert.ok(fs.existsSync(path.join(ROOT, rel)), `Missing Cloudflare adapter file: ${rel}`);
         assert.equal(sha256(rel), expected, `SHA-256 drift detected in ${rel}`);
       }
     })
@@ -199,7 +201,7 @@ function main(): void {
 
   // 6. GitHub Actions workflow strict security & scope policy
   record(
-    runCheck('6. .github/workflows/bookandgo-cloudflare-11p.yml satisfies all 11P restrictions (workflow_dispatch, no deploy, no secrets, Node 22, JDK 21)', () => {
+    runCheck('6. .github/workflows/bookandgo-cloudflare-11p.yml satisfies all 11P restrictions (workflow_dispatch, pipefail, no deploy, no secrets, Node 22, JDK 25)', () => {
       const wfPath = path.join(ROOT, '.github', 'workflows', 'bookandgo-cloudflare-11p.yml');
       assert.ok(fs.existsSync(wfPath), 'Missing .github/workflows/bookandgo-cloudflare-11p.yml');
       const wf = fs.readFileSync(wfPath, 'utf8');
@@ -207,9 +209,11 @@ function main(): void {
       assert.ok(/^\s*workflow_dispatch:/m.test(wf), 'Workflow must support manual workflow_dispatch');
       assert.ok(!/^\s*(push|pull_request):/m.test(wf), 'Workflow must NOT auto-trigger on push/pull_request');
       assert.ok(/permissions:\s*\n\s*contents:\s*read/m.test(wf), 'Workflow must use minimal permissions (contents: read)');
+      assert.ok(/defaults:\s*\n\s*run:\s*\n\s*shell:\s*bash/m.test(wf), 'Workflow must set defaults.run.shell: bash');
+      assert.ok(/set -o pipefail/.test(wf), 'Workflow must enforce set -o pipefail on pipeline steps');
       assert.ok(/timeout-minutes:\s*\d+/m.test(wf), 'Workflow jobs must define timeout-minutes');
       assert.ok(/node-version:\s*["']?22["']?/m.test(wf), 'Workflow must use Node.js 22');
-      assert.ok(/java-version:\s*["']?21["']?/m.test(wf), 'Workflow must install JDK 21');
+      assert.ok(/java-version:\s*["']?25["']?/m.test(wf), 'Workflow must install JDK 25');
       assert.ok(/\bnpm ci\b/.test(wf), 'Workflow must install dependencies using npm ci');
       assert.ok(/actions\/upload-artifact@v4/.test(wf), 'Workflow must archive test artifacts');
 

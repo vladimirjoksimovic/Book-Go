@@ -5,7 +5,8 @@
   "compatibility_date": "2026-02-01",
   "compatibility_flags": ["nodejs_compat"],
   "alias": {
-    "vite": "./empty-vite-stub.ts"
+    "vite": "./empty-vite-stub.ts",
+    "iconv-lite": "./iconv-lite-compat.ts"
   },
   "assets": {
     "directory": "../dist",
