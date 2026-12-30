@@ -101,6 +101,46 @@ function computeStats(samples: number[]) {
   };
 }
 
+function findDescendantPids(rootPid: number): number[] {
+  try {
+    const out = execSync('ps -eo pid=,ppid=', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+    const rows = out
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const m = line.match(/^(\d+)\s+(\d+)$/);
+        return m ? { pid: Number(m[1]), ppid: Number(m[2]) } : null;
+      })
+      .filter((r): r is { pid: number; ppid: number } => Boolean(r));
+
+    const tree = new Set<number>([rootPid]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const r of rows) {
+        if (tree.has(r.ppid) && !tree.has(r.pid)) {
+          tree.add(r.pid);
+          changed = true;
+        }
+      }
+    }
+    tree.delete(rootPid);
+    return Array.from(tree);
+  } catch {
+    return [];
+  }
+}
+
+function isPidAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function findWorkerdPids(rootPid: number): number[] {
   try {
     const out = execSync('ps -eo pid=,ppid=,comm=,args=', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -243,6 +283,49 @@ function startIsolatedMockInfra(saPublicKeyPem: string, authPublicKeyPem: string
   }
 
   let oauthTokenIssues = 0;
+  const openSockets = new Set<net.Socket>();
+  const requestStats = {
+    total: 0,
+    oauthToken: 0,
+    certs: 0,
+    routes: 0,
+    firestoreCommit: 0,
+    firestoreRunQuery: 0,
+    firestoreBatchGet: 0,
+    firestoreDocGet: 0,
+    firestoreColList: 0,
+    firestorePatch: 0,
+    firestoreDelete: 0,
+    unhandled: 0,
+  };
+  const recentMockEvents: Array<{
+    method: string;
+    pathname: string;
+    status: number;
+    category: string;
+    reason?: string;
+  }> = [];
+  const recordMockEvent = (
+    method: string,
+    pathname: string,
+    status: number,
+    category: string,
+    reason?: string
+  ) => {
+    requestStats.total += 1;
+    if (recentMockEvents.length < 40 || category === 'unhandled') {
+      recentMockEvents.push({
+        method,
+        pathname,
+        status,
+        category,
+        ...(reason ? { reason } : {}),
+      });
+    }
+    if (category === 'unhandled') {
+      console.warn(`[MOCK-UNHANDLED] ${method} ${pathname} -> HTTP ${status} (${reason || 'unknown'})`);
+    }
+  };
 
   const server = http.createServer(async (req, res) => {
     const chunks: Buffer[] = [];
@@ -250,48 +333,69 @@ function startIsolatedMockInfra(saPublicKeyPem: string, authPublicKeyPem: string
     const rawBody = Buffer.concat(chunks).toString('utf-8');
     const urlObj = new URL(req.url || '/', 'http://127.0.0.1');
     const pathname = decodeURIComponent(urlObj.pathname);
+    const method = req.method || 'GET';
 
-    const sendJson = (status: number, body: unknown, extraHeaders?: Record<string, string>) => {
+    const sendJson = (
+      status: number,
+      body: unknown,
+      extraHeaders?: Record<string, string>,
+      category = 'other',
+      reason?: string
+    ) => {
+      recordMockEvent(method, pathname, status, category, reason);
       res.writeHead(status, { 'Content-Type': 'application/json', ...(extraHeaders || {}) });
       res.end(JSON.stringify(body));
     };
 
     // 1. Mock OAuth2 Token Endpoint (verifies real RS256 assertion from gcpAuth.ts inside workerd!)
     if (req.method === 'POST' && pathname === '/oauth2/token') {
+      requestStats.oauthToken += 1;
       const params = new URLSearchParams(rawBody);
       const assertion = params.get('assertion') || '';
       const parts = assertion.split('.');
-      if (parts.length !== 3) return sendJson(400, { error: 'invalid_grant' });
+      if (parts.length !== 3) return sendJson(400, { error: 'invalid_grant' }, undefined, 'oauth2', 'malformed_jwt');
       const verifier = crypto.createVerify('RSA-SHA256');
       verifier.update(`${parts[0]}.${parts[1]}`);
       verifier.end();
       if (!verifier.verify(saPublicKeyPem, Buffer.from(parts[2], 'base64url'))) {
-        return sendJson(401, { error: 'invalid_signature' });
+        return sendJson(401, { error: 'invalid_signature' }, undefined, 'oauth2', 'bad_signature');
       }
       oauthTokenIssues += 1;
-      return sendJson(200, {
-        access_token: `mock-11p-iam-token-${oauthTokenIssues}`,
-        token_type: 'Bearer',
-        expires_in: 3600,
-      });
+      return sendJson(
+        200,
+        {
+          access_token: `mock-11p-iam-token-${oauthTokenIssues}`,
+          token_type: 'Bearer',
+          expires_in: 3600,
+        },
+        undefined,
+        'oauth2'
+      );
     }
 
     // 2. Mock Firebase Auth Public Certs
     if (req.method === 'GET' && pathname === '/certs') {
-      return sendJson(200, { 'kid-11p-test': authPublicKeyPem }, { 'Cache-Control': 'public, max-age=3600' });
+      requestStats.certs += 1;
+      return sendJson(200, { 'kid-11p-test': authPublicKeyPem }, { 'Cache-Control': 'public, max-age=3600' }, 'certs');
     }
 
     // 3. Mock Google Routes v2 API
     if (req.method === 'POST' && pathname === '/routes/v2:computeRoutes') {
-      return sendJson(200, {
-        routes: [
-          {
-            distanceMeters: 25100,
-            duration: '1500s',
-            polyline: { encodedPolyline: '}_kpG{v}{B??' },
-          },
-        ],
-      });
+      requestStats.routes += 1;
+      return sendJson(
+        200,
+        {
+          routes: [
+            {
+              distanceMeters: 25100,
+              duration: '1500s',
+              polyline: { encodedPolyline: '}_kpG{v}{B??' },
+            },
+          ],
+        },
+        undefined,
+        'routes'
+      );
     }
 
     // 4. Mock Firestore REST API v1
@@ -301,6 +405,7 @@ function startIsolatedMockInfra(saPublicKeyPem: string, authPublicKeyPem: string
 
       // Batch :commit
       if (req.method === 'POST' && rest === ':commit') {
+        requestStats.firestoreCommit += 1;
         const parsed = JSON.parse(rawBody || '{}') as {
           writes?: Array<{
             update?: { name: string; fields?: Record<string, unknown> };
@@ -317,13 +422,13 @@ function startIsolatedMockInfra(saPublicKeyPem: string, authPublicKeyPem: string
           if (!col || !id) continue;
           const existing = ensureCol(col).get(id);
           if (w.currentDocument?.exists === false && existing) {
-            return sendJson(409, { error: { code: 409, status: 'ALREADY_EXISTS', message: 'Document exists' } });
+            return sendJson(409, { error: { code: 409, status: 'ALREADY_EXISTS', message: 'Document exists' } }, undefined, 'firestore_commit', 'already_exists');
           }
           if (w.currentDocument?.exists === true && !existing) {
-            return sendJson(412, { error: { code: 412, status: 'FAILED_PRECONDITION', message: 'Document not found' } });
+            return sendJson(412, { error: { code: 412, status: 'FAILED_PRECONDITION', message: 'Document not found' } }, undefined, 'firestore_commit', 'not_found');
           }
           if (w.currentDocument?.updateTime && existing?.updateTime !== w.currentDocument.updateTime) {
-            return sendJson(412, { error: { code: 412, status: 'FAILED_PRECONDITION', message: 'updateTime mismatch' } });
+            return sendJson(412, { error: { code: 412, status: 'FAILED_PRECONDITION', message: 'updateTime mismatch' } }, undefined, 'firestore_commit', 'update_time_mismatch');
           }
         }
         const writeResults: Array<{ updateTime: string }> = [];
@@ -344,11 +449,12 @@ function startIsolatedMockInfra(saPublicKeyPem: string, authPublicKeyPem: string
           }
           writeResults.push({ updateTime: ts });
         }
-        return sendJson(200, { writeResults });
+        return sendJson(200, { writeResults }, undefined, 'firestore_commit');
       }
 
       // Structured query :runQuery
       if (req.method === 'POST' && rest === ':runQuery') {
+        requestStats.firestoreRunQuery += 1;
         const parsed = JSON.parse(rawBody || '{}') as {
           structuredQuery?: { from?: Array<{ collectionId: string }> };
         };
@@ -361,12 +467,34 @@ function startIsolatedMockInfra(saPublicKeyPem: string, authPublicKeyPem: string
             updateTime: doc.updateTime,
           },
         }));
-        return sendJson(200, rows.length > 0 ? rows : [{ readTime: nextTime() }]);
+        return sendJson(200, rows.length > 0 ? rows : [{ readTime: nextTime() }], undefined, 'firestore_runQuery');
+      }
+
+      // Batch read :batchGet
+      if (req.method === 'POST' && rest === ':batchGet') {
+        requestStats.firestoreBatchGet += 1;
+        const parsed = JSON.parse(rawBody || '{}') as { documents?: string[] };
+        const results = (parsed.documents || []).map((fullName) => {
+          const rel = fullName.replace(`${docNamePrefix}/`, '');
+          const [colId, docId] = rel.split('/');
+          const existing = colId && docId ? ensureCol(colId).get(docId) : undefined;
+          if (!existing) return { missing: fullName, readTime: nextTime() };
+          return {
+            found: {
+              name: fullName,
+              fields: existing.fields,
+              updateTime: existing.updateTime,
+            },
+            readTime: nextTime(),
+          };
+        });
+        return sendJson(200, results, undefined, 'firestore_batchGet');
       }
 
       // Single doc or collection list
       const segments = rest.replace(/^\/+/, '').split('/').filter(Boolean);
       if (segments.length === 1 && req.method === 'GET') {
+        requestStats.firestoreColList += 1;
         const colId = segments[0];
         const col = ensureCol(colId);
         const documents = Array.from(col.entries()).map(([id, doc]) => ({
@@ -374,51 +502,108 @@ function startIsolatedMockInfra(saPublicKeyPem: string, authPublicKeyPem: string
           fields: doc.fields,
           updateTime: doc.updateTime,
         }));
-        return sendJson(200, { documents });
+        return sendJson(200, { documents }, undefined, 'firestore_list');
       }
 
       if (segments.length === 2) {
         const [colId, docId] = segments;
         const col = ensureCol(colId);
         if (req.method === 'GET') {
+          requestStats.firestoreDocGet += 1;
           const existing = col.get(docId);
-          if (!existing) return sendJson(404, { error: { code: 404, status: 'NOT_FOUND' } });
-          return sendJson(200, {
-            name: `${docNamePrefix}/${colId}/${docId}`,
-            fields: existing.fields,
-            updateTime: existing.updateTime,
-          });
+          if (!existing) return sendJson(404, { error: { code: 404, status: 'NOT_FOUND' } }, undefined, 'firestore_get', 'not_found');
+          return sendJson(
+            200,
+            {
+              name: `${docNamePrefix}/${colId}/${docId}`,
+              fields: existing.fields,
+              updateTime: existing.updateTime,
+            },
+            undefined,
+            'firestore_get'
+          );
         }
         if (req.method === 'PATCH') {
+          requestStats.firestorePatch += 1;
           const parsed = JSON.parse(rawBody || '{}') as { fields?: Record<string, unknown> };
           const existsParam = urlObj.searchParams.get('currentDocument.exists');
           const existing = col.get(docId);
           if (existsParam === 'false' && existing) {
-            return sendJson(409, { error: { code: 409, status: 'ALREADY_EXISTS' } });
+            return sendJson(409, { error: { code: 409, status: 'ALREADY_EXISTS' } }, undefined, 'firestore_patch', 'already_exists');
           }
           const ts = nextTime();
           const mergedFields = { ...(existing?.fields || {}), ...(parsed.fields || {}) };
           col.set(docId, { fields: mergedFields, updateTime: ts });
-          return sendJson(200, {
-            name: `${docNamePrefix}/${colId}/${docId}`,
-            fields: mergedFields,
-            updateTime: ts,
-          });
+          return sendJson(
+            200,
+            {
+              name: `${docNamePrefix}/${colId}/${docId}`,
+              fields: mergedFields,
+              updateTime: ts,
+            },
+            undefined,
+            'firestore_patch'
+          );
         }
         if (req.method === 'DELETE') {
+          requestStats.firestoreDelete += 1;
           col.delete(docId);
-          return sendJson(200, {});
+          return sendJson(200, {}, undefined, 'firestore_delete');
         }
       }
     }
 
-    return sendJson(404, { error: `Unhandled mock path: ${req.method} ${pathname}` });
+    requestStats.unhandled += 1;
+    return sendJson(
+      404,
+      { error: `Unhandled mock path: ${method} ${pathname}` },
+      undefined,
+      'unhandled',
+      pathname.startsWith(fsBase) ? 'unsupported_firestore_subpath' : 'path_prefix_mismatch'
+    );
   });
+
+  server.keepAliveTimeout = 1000;
+  server.on('connection', (socket) => {
+    openSockets.add(socket);
+    socket.on('close', () => openSockets.delete(socket));
+  });
+
+  const closeServerForcefully = async (): Promise<void> => {
+    try {
+      server.closeIdleConnections?.();
+      server.closeAllConnections?.();
+    } catch {
+      // Best-effort connection shutdown
+    }
+    for (const sock of openSockets) {
+      try {
+        sock.destroy();
+      } catch {
+        // Ignore socket destroy errors
+      }
+    }
+    openSockets.clear();
+    await Promise.race([
+      new Promise<void>((resolve) => {
+        try {
+          server.close(() => resolve());
+        } catch {
+          resolve();
+        }
+      }),
+      new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+    ]);
+    server.unref();
+  };
 
   return {
     server,
+    closeServerForcefully,
     getOAuthTokenIssues: () => oauthTokenIssues,
     getBookingCount: () => ensureCol('bookings').size,
+    getRequestStats: () => ({ ...requestStats }),
+    getRecentMockEvents: () => [...recentMockEvents],
   };
 }
 
@@ -540,6 +725,7 @@ async function main(): Promise<void> {
 
   const child = spawn('npx', wranglerArgs, {
     cwd: ROOT,
+    detached: process.platform !== 'win32',
     env: {
       ...process.env,
       CI: 'true',
@@ -547,6 +733,78 @@ async function main(): Promise<void> {
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
+
+  let cleanupPromise: Promise<void> | null = null;
+  const cleanupAll = (reason: string): Promise<void> => {
+    if (cleanupPromise) return cleanupPromise;
+    cleanupPromise = (async () => {
+      const rootPid = child.pid;
+      const descendantPids = rootPid ? findDescendantPids(rootPid) : [];
+      const allPids = rootPid ? [rootPid, ...descendantPids] : [];
+
+      const sendSignalAll = (sig: NodeJS.Signals) => {
+        if (rootPid && process.platform !== 'win32') {
+          try {
+            process.kill(-rootPid, sig);
+          } catch {
+            // Process group may already be gone
+          }
+        }
+        for (const pid of allPids) {
+          try {
+            process.kill(pid, sig);
+          } catch {
+            // Process may already have exited
+          }
+        }
+      };
+
+      sendSignalAll('SIGTERM');
+      const deadline = Date.now() + 1500;
+      while (Date.now() < deadline) {
+        const stillAlive = allPids.filter((pid) => isPidAlive(pid));
+        if (stillAlive.length === 0) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
+
+      const survivorsBeforeKill = allPids.filter((pid) => isPidAlive(pid));
+      if (survivorsBeforeKill.length > 0) {
+        sendSignalAll('SIGKILL');
+        await new Promise((r) => setTimeout(r, 150));
+      }
+
+      try {
+        child.stdout?.destroy();
+        child.stderr?.destroy();
+        child.unref();
+      } catch {
+        // Ignore stream cleanup errors
+      }
+
+      await infra.closeServerForcefully();
+      const remainingPids = allPids.filter((pid) => isPidAlive(pid));
+      console.log(
+        `[CLEANUP] reason=${reason} | trackedPids=${allPids.length} | remainingPids=${remainingPids.length}`
+      );
+    })();
+    return cleanupPromise;
+  };
+
+  const onSignal = (sig: NodeJS.Signals) => {
+    void cleanupAll(`signal:${sig}`).finally(() => {
+      process.exit(1);
+    });
+  };
+  process.once('SIGINT', onSignal);
+  process.once('SIGTERM', onSignal);
+
+  const hardTimeoutTimer = setTimeout(() => {
+    console.error('[TIMEOUT] Hard safety timeout (10m) reached; terminating workerd and mock server.');
+    void cleanupAll('hard_timeout_10m').finally(() => {
+      process.exit(1);
+    });
+  }, 10 * 60 * 1000);
+  hardTimeoutTimer.unref();
 
   const redactLog = (chunk: string) =>
     chunk
@@ -1021,7 +1279,14 @@ async function main(): Promise<void> {
 
     // Check Node.js compatibility errors in workerd stderr/stdout
     const allLogs = wranglerLogs.join('');
-    const compatErrors = allLogs.match(/not implemented|unimplemented|ERR_UNSUPPORTED|ReferenceError|TypeError: .* is not a function/gi) || [];
+    const compatErrors =
+      allLogs.match(
+        /not implemented|unimplemented|ERR_UNSUPPORTED|ReferenceError|Illegal invocation|TypeError: .* is not a function/gi
+      ) || [];
+    const mockStats = infra.getRequestStats();
+    console.log(
+      `[MOCK-SUMMARY] total=${mockStats.total} oauth2=${mockStats.oauthToken} certs=${mockStats.certs} routes=${mockStats.routes} fsGet=${mockStats.firestoreDocGet} fsList=${mockStats.firestoreColList} fsCommit=${mockStats.firestoreCommit} fsRunQuery=${mockStats.firestoreRunQuery} fsBatchGet=${mockStats.firestoreBatchGet} unhandled=${mockStats.unhandled}`
+    );
     recordSmoke({
       name: 'Node.js Compatibility Log Scan',
       route: 'workerd stderr/stdout',
@@ -1030,7 +1295,7 @@ async function main(): Promise<void> {
       contentType: 'text/plain',
       detail:
         compatErrors.length === 0
-          ? `0 compatibility errors detected; mock OAuth2 RS256 token exchanges=${infra.getOAuthTokenIssues()}, mock bookings saved=${infra.getBookingCount()}`
+          ? `0 compatibility errors detected; mock OAuth2 RS256 token exchanges=${infra.getOAuthTokenIssues()}, mock fsGet=${mockStats.firestoreDocGet}, fsCommit=${mockStats.firestoreCommit}, unhandled=${mockStats.unhandled}, mock bookings saved=${infra.getBookingCount()}`
           : `Detected ${compatErrors.length} compatibility warnings/errors: ${compatErrors.slice(0, 5).join(', ')}`,
     });
 
@@ -1053,6 +1318,8 @@ async function main(): Promise<void> {
         cpuModel: os.cpus()?.[0]?.model || 'unknown',
       },
       oauthTokenExchangesInsideWorkerd: infra.getOAuthTokenIssues(),
+      mockInfraStats: mockStats,
+      mockInfraRecentEvents: infra.getRecentMockEvents(),
       checks: smokeResults,
     };
 
@@ -1110,6 +1377,7 @@ async function main(): Promise<void> {
       `- Overall status: **${overallStatus}**`,
       `- Runner CPU: \`${smokePayload.environment.cpuModel}\` (${smokePayload.environment.platform}/${smokePayload.environment.arch}, Node ${smokePayload.environment.nodeVersion})`,
       `- Real RS256 OAuth2 exchanges inside \`workerd\`: \`${infra.getOAuthTokenIssues()}\``,
+      `- Mock Firestore calls: \`get=${mockStats.firestoreDocGet}, list=${mockStats.firestoreColList}, commit=${mockStats.firestoreCommit}, runQuery=${mockStats.firestoreRunQuery}, batchGet=${mockStats.firestoreBatchGet}, unhandled=${mockStats.unhandled}\``,
       '',
       '### Test A — Smoke Checks',
       '| Check | Route | Status | HTTP | Detail |',
@@ -1135,14 +1403,18 @@ async function main(): Promise<void> {
     console.log(`\n=== TEST A & B SUMMARY: ${overallStatus} (smokeFail=${smokeFailed}, benchFail=${benchFailed}) ===`);
     if (overallStatus !== 'PASS') process.exitCode = 1;
   } finally {
-    child.kill('SIGTERM');
-    await new Promise((r) => setTimeout(r, 300));
-    if (!exitInfo.exited) child.kill('SIGKILL');
-    await new Promise<void>((resolve) => infra.server.close(() => resolve()));
+    clearTimeout(hardTimeoutTimer);
+    process.removeListener('SIGINT', onSignal);
+    process.removeListener('SIGTERM', onSignal);
+    await cleanupAll('finally');
   }
 }
 
-main().catch((err) => {
-  console.error('[FATAL] run-workerd-11p failed:', err instanceof Error ? err.message : String(err));
-  process.exit(1);
-});
+main()
+  .then(() => {
+    process.exit(process.exitCode ?? 0);
+  })
+  .catch((err) => {
+    console.error('[FATAL] run-workerd-11p failed:', err instanceof Error ? err.message : String(err));
+    process.exit(1);
+  });

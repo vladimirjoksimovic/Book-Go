@@ -31,7 +31,7 @@ const EXPECTED_11O_HASHES: Record<string, string> = {
   'cloudflare/iconv-lite-compat.ts':
     '3c3275ffa4b46dd68bc1d843b281260c5d46ef563fa88d21ba708ec024327a5a',
   'cloudflare/worker.ts':
-    'a01bbaf7c5a21750583d831df18936ea0a6521b07e5659d5d1dfeed90bfc5078',
+    '95aa038e34b92a92e2ec3904fc7551ab6a1ff4aa7c0cf68cb8b4120f7c4e442d',
   'scripts/test-cloudflare-workers-11o.ts':
     'f67b8a6688445b9db147d4e4652f6305d04e0709a57019c45b220a8b55d41cbb',
 };

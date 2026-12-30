@@ -83,6 +83,12 @@ let currentAssetsBinding: AssetsBinding | undefined;
 const FALLBACK_HTML =
   '<!doctype html><html lang="sr-Latn-RS"><head><meta charset="utf-8"><title>Book&amp;Go</title></head><body><div id="root"></div></body></html>';
 
+// Cloudflare workerd enforces WebIDL `this` binding on native global `fetch`:
+// calling `this.fetchImpl(...)` on a service instance throws `TypeError: Illegal invocation`
+// unless wrapped so `globalThis.fetch` is always invoked with the global receiver.
+const workerFetch: typeof fetch = ((input: RequestInfo | URL, init?: RequestInit) =>
+  globalThis.fetch(input, init)) as typeof fetch;
+
 function syncEnvToProcessEnv(env: WorkerEnv): void {
   const stringKeys = [
     'NODE_ENV',
@@ -151,7 +157,7 @@ function ensureExpressAppInitialized(env: WorkerEnv): void {
 
     const serverTokenProvider = localMockToken
       ? async () => localMockToken
-      : createFirestoreServerTokenProvider(process.env);
+      : createFirestoreServerTokenProvider(process.env, workerFetch);
 
     const firestoreBaseUrl =
       typeof env.LOCAL_MOCK_FIRESTORE_BASE_URL === 'string' && env.LOCAL_MOCK_FIRESTORE_BASE_URL.trim()
@@ -165,6 +171,7 @@ function ensureExpressAppInitialized(env: WorkerEnv): void {
         apiKey: runtimeConfig.firebase.apiKey,
       },
       baseUrl: firestoreBaseUrl,
+      fetchImpl: workerFetch,
       serverBearerTokenProvider: serverTokenProvider,
       requireServerIamAuth: isStrictEnv,
     });
@@ -176,6 +183,7 @@ function ensureExpressAppInitialized(env: WorkerEnv): void {
         apiKey: runtimeConfig.firebase.apiKey,
       },
       baseUrl: firestoreBaseUrl,
+      fetchImpl: workerFetch,
       serverBearerTokenProvider: serverTokenProvider,
       requireServerIamAuth: isStrictEnv,
     });
@@ -184,6 +192,7 @@ function ensureExpressAppInitialized(env: WorkerEnv): void {
     const adminReportingService = new AdminReportingService({ firestoreStore, cacheTtlMs: 0 });
     const routePricingService = new RoutePricingService({
       strictSecrets: isStrictEnv,
+      fetchImpl: workerFetch,
       googleRoutesEndpoint:
         typeof env.LOCAL_MOCK_ROUTES_ENDPOINT === 'string' && env.LOCAL_MOCK_ROUTES_ENDPOINT.trim()
           ? env.LOCAL_MOCK_ROUTES_ENDPOINT.trim()
@@ -192,6 +201,7 @@ function ensureExpressAppInitialized(env: WorkerEnv): void {
     const adminAuthVerifier = new AdminAuthVerifier({
       projectId: runtimeConfig.firebase.projectId,
       ownerAdminEmail: () => runtimeConfig.ownerAdminEmail,
+      fetchImpl: workerFetch,
       certsUrl:
         typeof env.LOCAL_MOCK_AUTH_CERTS_URL === 'string' && env.LOCAL_MOCK_AUTH_CERTS_URL.trim()
           ? env.LOCAL_MOCK_AUTH_CERTS_URL.trim()
@@ -199,7 +209,7 @@ function ensureExpressAppInitialized(env: WorkerEnv): void {
       firestoreStore,
     });
 
-    const notificationService = new NotificationService();
+    const notificationService = new NotificationService({ fetchImpl: workerFetch });
 
     // CRITICAL FOR WORKERS: disable long-lived setInterval; use Workers scheduled() Cron Trigger!
     const orchestrator = new BookingOrchestrator({
@@ -222,9 +232,10 @@ function ensureExpressAppInitialized(env: WorkerEnv): void {
       cmsService,
       adminReportingService,
       routePricingService,
-      turnstileVerifier: new TurnstileVerifier(),
+      turnstileVerifier: new TurnstileVerifier({ fetchImpl: workerFetch }),
       appCheckVerifier: new AppCheckVerifier({
         projectNumber: runtimeConfig.firebase.projectNumber,
+        fetchImpl: workerFetch,
       }),
       rateLimiter: new PersistentRateLimiter({
         firestoreStore,
