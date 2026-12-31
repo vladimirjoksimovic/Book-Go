@@ -1,12 +1,12 @@
-# Book&Go — Vodič za aktivaciju Staging okruženja (`bookandgo-staging`) i Firestore Emulatora
+# Book&Go — Vodič za aktivaciju Staging okruženja (`bookandgo-staging`), Firestore Emulatora i Live E2E provere
 
-Ovaj dokument je namenjen ovlašćenoj osobi / vlasniku sa pristupom Google Cloud Console-u i Firebase Console-u. Sve lokalne kodne, build, bezbednosne i integracione provere već su završene u Google AI Studio okruženju. Preostali koraci ispod zahtevaju autentičan GCP/Firebase nalog i (za Cloud Run) aktivan billing na staging projektu.
+Ovaj dokument je namenjen ovlašćenom vlasniku sa pristupom Google Cloud Console-u i Firebase Console-u. Sve lokalne kodne, build, bezbednosne, izolacione i CI provere (Release Gate 28/28 PASS + GitHub Actions 11P Run #52737265752: Test A/B `workerd`, Test C Firestore Emulator JDK 25, Test D/E regresija i izolacija) već su završene. Preostali koraci ispod zahtevaju autentičan GCP/Firebase nalog i (za Cloud Run / Maps / Routes / Secret Manager) aktivan billing na staging projektu.
 
-**STROGO PRAVILO:** Ovaj vodič odnosi se ISKLJUČIVO na staging projekat **`bookandgo-staging`** (`596570814601`). Produkcija (`bookandgo.rs`) se ne dira.
+**STROGO PRAVILO:** Ovaj vodič odnosi se ISKLJUČIVO na staging projekat **`bookandgo-staging`** (`596570814601`). Produkcija (`bookandgo.rs`) se ne dira dok se ne završi ceo Live Staging E2E plan i dok vlasnik naknadno ne da izričito GO odobrenje za produkciju.
 
 ---
 
-## 1. Ciljni Staging parametri (potvrđeni)
+## 1. Ciljni Staging parametri (usklađeni sa `server/runtimeConfig.ts` i `Dockerfile`)
 
 | Parametar | Tačna vrednost |
 | --- | --- |
@@ -14,147 +14,193 @@ Ovaj dokument je namenjen ovlašćenoj osobi / vlasniku sa pristupom Google Clou
 | Project Number | `596570814601` |
 | Firestore Database ID | `(default)` |
 | Firestore Region | `eur3` |
+| Cloud Run Region | `europe-west1` |
 | Runtime Service Account | `bookandgo-staging-runtime@bookandgo-staging.iam.gserviceaccount.com` |
 | Minimalne IAM uloge SA | `roles/datastore.user`, `roles/secretmanager.secretAccessor`, `roles/logging.logWriter` |
-| Obavezni runtime mod | `APP_ENV=staging`, `NOTIFICATION_MODE=sandbox`, `ENABLE_GCP_METADATA_AUTH=true` |
+| Obavezni runtime mod | `NODE_ENV=production`, `APP_ENV=staging`, `NOTIFICATION_MODE=sandbox`, `ENABLE_GCP_METADATA_AUTH=true` |
+| Owner Admin Email | `vladimirjoksimovic986@gmail.com` |
+| CMS režim (Zadatak 11K) | Trajno isključen fail-closed (`HTTP 410 Gone`, `cmsDisabled: true`) |
+| Turnstile / App Check | Opciono na staging-u (`REQUIRE_TURNSTILE=false`, `REQUIRE_FIREBASE_APP_CHECK=false`; po želji se uključuje nakon dodavanja odgovarajućih ključeva) |
 
 ---
 
-## 2. Pokretanje Firebase Local Emulator Suite (`firestore.rules.test.ts`) — Lokalno i u CI (JDK 21)
+## 2. Pokretanje Firebase Local Emulator Suite (JDK 25 + Node 22, bez billing-a)
 
-U AI Studio kontejneru Java (JDK 21) nije instalirana (`java: not found`), pa Firestore Emulator ne može da se pokrene unutar kontejnera. Na računaru vlasnika ili u GitHub Actions CI okruženju (bez billing-a i bez troškova):
+Firebase CLI `15.x` + Firestore Emulator zahteva **Java JDK 25** (potvrđeno u GitHub Actions workflow-u `.github/workflows/bookandgo-cloudflare-11p.yml`). U Google AI Studio kontejneru Java nije instalirana (`java: not found`), pa se emulator izvršava u GitHub Actions CI ili na računaru vlasnika:
 
 ### Lokalno izvršavanje (macOS / Linux / Windows)
-1. Instalirati **Java JDK 21** i proveriti verziju:
+1. Instalirati **Temurin Java JDK 25** i **Node.js 22**, pa proveriti verzije:
    ```bash
    java -version
-   ```
-2. Proveriti instalaciju Firebase CLI (`>= 15.x`) i sintaksu pravila (bez menjanja `firestore.rules`):
-   ```bash
+   node -v
    firebase --version
    npx eslint firestore.rules
    ```
-3. Pokrenuti lokalni Firestore emulator ručno (koristi postojeći `firebase.json` i `firestore.rules` u demo projektu bez cloud poziva):
+2. Pokrenuti kompletnu automatizovanu 34-provernu matricu nad stvarnim Firestore emulatorom (`demo-bookandgo-rules`, bez cloud poziva i bez billing-a):
    ```bash
-   firebase emulators:start --only firestore --project demo-bookandgo-rules
+   npx tsx scripts/run-firestore-emulator-11p.ts
    ```
-4. Ili jednokratno (headless) izvršavanje komande uz automatsko gašenje emulatora (preporučeno za CI i skripte):
+3. Alternativno, ručno pokretanje samo emulatora ili test skripte:
    ```bash
    firebase emulators:exec --only firestore --project demo-bookandgo-rules \
      "npx tsx scripts/test-firestore-security-rules.ts"
    ```
-   *(Za puno izvršavanje svih 13 matrica iz `firestore.rules.test.ts` direktno nad emulatorom, u lokalnom dev okruženju opciono instalirati `@firebase/rules-unit-testing` bez menjanja `package.json` u repozitorijumu.)*
 
-### CI izvršavanje (GitHub Actions primer — JDK 21 + Node 22, bez billing-a)
-```yaml
-- uses: actions/setup-node@v4
-  with:
-    node-version: '22'
-- uses: actions/setup-java@v4
-  with:
-    distribution: 'temurin'
-    java-version: '21'
-- run: npm ci
-- run: npm i -g firebase-tools
-- run: npx eslint firestore.rules
-- run: firebase emulators:exec --only firestore --project demo-bookandgo-rules "npx tsx scripts/test-firestore-security-rules.ts"
-```
+### CI izvršavanje (postojeći GitHub Actions workflow)
+Postojeći workflow `.github/workflows/bookandgo-cloudflare-11p.yml` (ručni `workflow_dispatch`, bez tajni, bez deploy-a) izvršava:
+- **Test A & B:** stvarni Cloudflare `workerd` runtime smoke + CPU/latency benchmark;
+- **Test C:** stvarni Firebase Firestore Local Emulator sa **Temurin JDK 25** (`scripts/run-firestore-emulator-11p.ts` — 34/34 provere);
+- **Test D & E:** Release Gate regresione provere + izolacija.
 
 ---
 
-## 3. Ručni koraci u Firebase Console za `bookandgo-staging` (bez naplate)
+## 3. Tačan redosled komandi za Staging aktivaciju (`bookandgo-staging`)
 
-1. **Firebase Authentication:**
-   - Otvoriti projekat `bookandgo-staging` -> **Authentication** -> **Sign-in method**.
-   - Uključiti **Google** provider.
-   - U **Authentication -> Settings -> Authorized domains** dodati budući Cloud Run staging domen (npr. `bookandgo-staging-<hash>.europe-west1.run.app` ili `staging.bookandgo.rs`).
-2. **Deploy Firestore pravila (uvek eksplicitni `--project bookandgo-staging`, nikad bez `--project`):**
+Sve komande ispod izvršava isključivo ovlašćeni vlasnik na svom računaru / Cloud Shell-u nakon autentifikacije (`gcloud auth login`, `firebase login`). Nikada ne unositi prave tajne u git, fajlove repozitorijuma ili razgovore.
+
+### Korak 3.1 — Aktivacija billing-a i potrebnih GCP API-ja (zahteva billing na `bookandgo-staging`)
+1. U Google Cloud Console -> Billing povezati billing nalog za projekat **`bookandgo-staging`** (preporuka: postaviti Budget Alert odmah pri aktivaciji).
+2. Uključiti samo potrebne API servise:
+   ```bash
+   gcloud config set project bookandgo-staging
+
+   gcloud services enable \
+     run.googleapis.com \
+     artifactregistry.googleapis.com \
+     cloudbuild.googleapis.com \
+     secretmanager.googleapis.com \
+     firestore.googleapis.com \
+     routes.googleapis.com \
+     maps-backend.googleapis.com \
+     places.googleapis.com \
+     --project=bookandgo-staging
+   ```
+
+### Korak 3.2 — Artifact Registry repozitorijum i namenski Runtime Service Account + minimalni IAM
+```bash
+gcloud artifacts repositories create bookandgo \
+  --repository-format=docker \
+  --location=europe-west1 \
+  --description="Book&Go container images (staging)" \
+  --project=bookandgo-staging
+
+gcloud iam service-accounts create bookandgo-staging-runtime \
+  --display-name="Book&Go Staging Cloud Run Runtime SA" \
+  --project=bookandgo-staging
+
+for ROLE in \
+  roles/datastore.user \
+  roles/secretmanager.secretAccessor \
+  roles/logging.logWriter; do
+  gcloud projects add-iam-policy-binding bookandgo-staging \
+    --member="serviceAccount:bookandgo-staging-runtime@bookandgo-staging.iam.gserviceaccount.com" \
+    --role="${ROLE}"
+done
+```
+*(Ne koristiti default Compute Engine Service Account i ne dodeljivati `roles/owner` ili `roles/editor`.)*
+
+### Korak 3.3 — Firebase Authentication, Firestore pravila i Web App konfiguracija
+1. **Firebase Console (`bookandgo-staging`):**
+   - **Firestore Database:** potvrditi postojanje baze `(default)` u regionu `eur3`.
+   - **Authentication -> Sign-in method:** uključiti **Google** provider.
+   - **Project Settings -> Your apps (Web app):** preuzeti javne staging vrednosti:
+     - `VITE_FIREBASE_API_KEY`
+     - `VITE_FIREBASE_AUTH_DOMAIN` (`bookandgo-staging.firebaseapp.com`)
+     - `VITE_FIREBASE_PROJECT_ID` (`bookandgo-staging`)
+     - `VITE_FIREBASE_STORAGE_BUCKET` (`bookandgo-staging.firebasestorage.app`)
+     - `VITE_FIREBASE_MESSAGING_SENDER_ID` (`596570814601`)
+     - `VITE_FIREBASE_APP_ID` (`1:596570814601:web:...`)
+     - `VITE_FIREBASE_DATABASE_ID` (`(default)`)
+   - **Nikada** ne koristiti vrednosti iz `firebase-applet-config.json` (`Dockerfile` + `server/frontendFirebaseConfig.ts` fail-fast blokiraju AI Studio sandbox).
+2. **Deploy Firestore pravila (uvek eksplicitni `--project bookandgo-staging`):**
    ```bash
    firebase login
    firebase deploy --only firestore:rules --project bookandgo-staging
    ```
-3. **Web App konfiguracija (`VITE_FIREBASE_*`):**
-   - U Firebase Console -> Project Settings -> Your apps (Web app za `bookandgo-staging`) preuzeti javne Web konfiguracione vrednosti za staging build:
-     * `VITE_FIREBASE_API_KEY`
-     * `VITE_FIREBASE_AUTH_DOMAIN` (`bookandgo-staging.firebaseapp.com`)
-     * `VITE_FIREBASE_PROJECT_ID` (`bookandgo-staging`)
-     * `VITE_FIREBASE_STORAGE_BUCKET` (`bookandgo-staging.firebasestorage.app`)
-     * `VITE_FIREBASE_MESSAGING_SENDER_ID` (`596570814601`)
-     * `VITE_FIREBASE_APP_ID`
-     * `VITE_FIREBASE_DATABASE_ID` (`(default)`)
-   - **Nikada** ne koristiti vrednosti iz `firebase-applet-config.json` (AI Studio sandbox je blokiran u staging build-u).
 
----
-
-## 4. Secret Manager tajne i Google Maps / Routes API ključevi u `bookandgo-staging`
-
-### 4.1. Secret Manager tajne (server-only, nikad u `VITE_*` ili frontend bundle-u)
-Kreirati zasebne staging tajne u **Google Secret Manager-u** projekta `bookandgo-staging` (nikada ne deliti sa produkcijom, nikada ne upisivati u fajlove ili kod):
-
-- `QUOTE_SIGNING_SECRET` — generisati sa `openssl rand -hex 32` (min. 32 karaktera)
-- `QUEUE_ENCRYPTION_KEY` — zasebna vrednost (`openssl rand -hex 32`, različita od ostalih tajni)
-- `RATE_LIMIT_HASH_SALT` — zasebna vrednost (`openssl rand -hex 32`, različita od ostalih tajni)
-- `GOOGLE_MAPS_SERVER_API_KEY` — poseban serverski ključ ograničen **isključivo na Routes API**
-- `TURNSTILE_SECRET_KEY` — opciono, samo ako se uključuje `REQUIRE_TURNSTILE=true` na staging-u
-
-Dodeliti `bookandgo-staging-runtime@bookandgo-staging.iam.gserviceaccount.com` ulogu `roles/secretmanager.secretAccessor` nad ovim tajnama, `roles/datastore.user` i `roles/logging.logWriter` na projektu `bookandgo-staging`.
-
-**Napomena o notifikacijama:** Na staging-u NE dodavati produkcione SMTP/Resend/WhatsApp/Viber ključeve i OBAVEZNO zadržati `NOTIFICATION_MODE=sandbox` (kod odbija pokretanje sa `NOTIFICATION_MODE=live` kada je `APP_ENV=staging`).
-
-### 4.2. Google Maps / Routes API — razdvajanje i ograničenja dva ključa (zahteva billing na GCP projektu)
+### Korak 3.4 — Razdvajanje dva Google Maps / Routes API ključa (obavezno)
 1. **Javni klijentski ključ (`VITE_GOOGLE_MAPS_API_KEY` — ugrađuje se u browser bundle):**
-   - **Application restriction:** *Websites (HTTP referrers)* -> ograničiti isključivo na staging domene (npr. `https://bookandgo-staging-*.run.app/*`, `https://staging.bookandgo.rs/*`; nikada bez ograničenja i bez produkcionog `bookandgo.rs` na staging ključu).
-   - **API restrictions:** dozvoliti **samo**:
-     * `Maps JavaScript API`
-     * `Places API (New)`
-     * `Routes API`
-2. **Serverski ključ (`GOOGLE_MAPS_SERVER_API_KEY` — čuva se u Secret Manager-u):**
-   - **Nikada** ne sme biti identičan `VITE_GOOGLE_MAPS_API_KEY` (`server/runtimeConfig.ts` fail-fast blokira deljeni ključ u produkciji).
-   - **API restrictions:** ograničiti **isključivo na `Routes API`** (`https://routes.googleapis.com/directions/v2:computeRoutes`).
-   - **Application restriction:** bez HTTP referrer ograničenja (jer pozive šalje Node.js server iz Cloud Run-a); po potrebi ograničiti po Cloud NAT izlaznoj IP adresi.
+   - **Application restriction:** *Websites (HTTP referrers)* -> ograničiti isključivo na staging domene (npr. `https://bookandgo-staging-*.europe-west1.run.app/*`, `https://staging.bookandgo.rs/*`; bez `bookandgo.rs`).
+   - **API restrictions:** isključivo `Maps JavaScript API`, `Places API (New)`, `Routes API`.
+2. **Serverski ključ (`GOOGLE_MAPS_SERVER_API_KEY` — isključivo u Secret Manager-u):**
+   - Mora biti **različit** od `VITE_GOOGLE_MAPS_API_KEY`.
+   - **API restrictions:** isključivo `Routes API`.
+   - **Application restriction:** bez HTTP referrer ograničenja (pozive šalje Cloud Run backend).
 
----
+### Korak 3.5 — Kreiranje staging tajni u Google Secret Manager-u (bez čuvanja u fajlovima)
+Svaka od 3 kriptografske tajne mora imati najmanje 32 karaktera i biti **međusobno različita** (i različita od budućih produkcionih tajni):
+```bash
+openssl rand -hex 32 | gcloud secrets create QUOTE_SIGNING_SECRET --data-file=- --project=bookandgo-staging
+openssl rand -hex 32 | gcloud secrets create QUEUE_ENCRYPTION_KEY --data-file=- --project=bookandgo-staging
+openssl rand -hex 32 | gcloud secrets create RATE_LIMIT_HASH_SALT --data-file=- --project=bookandgo-staging
 
-## 5. Cloud Run Staging Build & Deploy (zahteva aktivan billing na GCP projektu `bookandgo-staging`)
+# Uneti stvarni serverski Google Routes API ključ bez upisa u shell istoriju:
+printf '%s' "<STAGING_SERVER_ROUTES_API_KEY>" | \
+  gcloud secrets create GOOGLE_MAPS_SERVER_API_KEY --data-file=- --project=bookandgo-staging
+```
+*(Opciono, samo ako se na staging-u uključuje Turnstile: kreirati `TURNSTILE_SECRET_KEY` min. 20 karaktera. Na staging-u NE dodavati produkcione Resend/SMTP/WhatsApp/Viber ključeve i OBAVEZNO zadržati `NOTIFICATION_MODE=sandbox`.)*
 
-Nakon što ovlašćena osoba aktivira billing za `bookandgo-staging` i uključi potrebne API-je (`run.googleapis.com`, `artifactregistry.googleapis.com`, `cloudbuild.googleapis.com`, `secretmanager.googleapis.com`, `routes.googleapis.com`, `maps-backend.googleapis.com`, `places.googleapis.com`):
+### Korak 3.6 — Docker Build & Cloud Run Staging Deploy
+```bash
+gcloud auth configure-docker europe-west1-docker.pkg.dev
 
-1. **Build Docker image-a (sa eksplicitnim `APP_ENV=staging` i staging `VITE_FIREBASE_*`):**
+docker build \
+  --build-arg APP_ENV=staging \
+  --build-arg VITE_FIREBASE_API_KEY="<STAGING_WEB_API_KEY>" \
+  --build-arg VITE_FIREBASE_AUTH_DOMAIN="bookandgo-staging.firebaseapp.com" \
+  --build-arg VITE_FIREBASE_PROJECT_ID="bookandgo-staging" \
+  --build-arg VITE_FIREBASE_STORAGE_BUCKET="bookandgo-staging.firebasestorage.app" \
+  --build-arg VITE_FIREBASE_MESSAGING_SENDER_ID="596570814601" \
+  --build-arg VITE_FIREBASE_APP_ID="<STAGING_WEB_APP_ID>" \
+  --build-arg VITE_FIREBASE_DATABASE_ID="(default)" \
+  --build-arg VITE_GOOGLE_MAPS_API_KEY="<STAGING_BROWSER_MAPS_KEY>" \
+  -t europe-west1-docker.pkg.dev/bookandgo-staging/bookandgo/web:staging-rc1 .
+
+docker push europe-west1-docker.pkg.dev/bookandgo-staging/bookandgo/web:staging-rc1
+
+gcloud run deploy bookandgo-staging \
+  --project=bookandgo-staging \
+  --region=europe-west1 \
+  --image=europe-west1-docker.pkg.dev/bookandgo-staging/bookandgo/web:staging-rc1 \
+  --service-account=bookandgo-staging-runtime@bookandgo-staging.iam.gserviceaccount.com \
+  --allow-unauthenticated \
+  --set-env-vars="NODE_ENV=production,APP_ENV=staging,NOTIFICATION_MODE=sandbox,ENABLE_GCP_METADATA_AUTH=true,FIREBASE_PROJECT_ID=bookandgo-staging,FIREBASE_PROJECT_NUMBER=596570814601,FIREBASE_DATABASE_ID=(default),OWNER_ADMIN_EMAIL=vladimirjoksimovic986@gmail.com,REQUIRE_SERVER_ROUTE_VERIFICATION=true,REQUIRE_TURNSTILE=false,REQUIRE_FIREBASE_APP_CHECK=false" \
+  --set-secrets="QUOTE_SIGNING_SECRET=QUOTE_SIGNING_SECRET:latest,QUEUE_ENCRYPTION_KEY=QUEUE_ENCRYPTION_KEY:latest,RATE_LIMIT_HASH_SALT=RATE_LIMIT_HASH_SALT:latest,GOOGLE_MAPS_SERVER_API_KEY=GOOGLE_MAPS_SERVER_API_KEY:latest"
+```
+Nakon prvog deploy-a preuzeti stvarni `<STAGING_RUN_URL>`, zatim:
+1. Ažurirati `APP_URL` i `ALLOWED_ORIGINS` na Cloud Run servisu (ostaviti `PUBLIC_SITE_URL` prazno):
    ```bash
-   docker build \
-     --build-arg APP_ENV=staging \
-     --build-arg VITE_FIREBASE_API_KEY="<STAGING_WEB_API_KEY>" \
-     --build-arg VITE_FIREBASE_AUTH_DOMAIN="bookandgo-staging.firebaseapp.com" \
-     --build-arg VITE_FIREBASE_PROJECT_ID="bookandgo-staging" \
-     --build-arg VITE_FIREBASE_STORAGE_BUCKET="bookandgo-staging.firebasestorage.app" \
-     --build-arg VITE_FIREBASE_MESSAGING_SENDER_ID="596570814601" \
-     --build-arg VITE_FIREBASE_APP_ID="<STAGING_WEB_APP_ID>" \
-     --build-arg VITE_FIREBASE_DATABASE_ID="(default)" \
-     --build-arg VITE_GOOGLE_MAPS_API_KEY="<STAGING_BROWSER_MAPS_KEY>" \
-     -t europe-west1-docker.pkg.dev/bookandgo-staging/bookandgo/web:11m-staging .
-   ```
-2. **Deploy na Cloud Run (isključivo `bookandgo-staging`, `NOTIFICATION_MODE=sandbox`, bez `bookandgo.rs`):**
-   ```bash
-   gcloud run deploy bookandgo-staging \
+   gcloud run services update bookandgo-staging \
      --project=bookandgo-staging \
      --region=europe-west1 \
-     --image=europe-west1-docker.pkg.dev/bookandgo-staging/bookandgo/web:11m-staging \
-     --service-account=bookandgo-staging-runtime@bookandgo-staging.iam.gserviceaccount.com \
-     --allow-unauthenticated \
-     --set-env-vars="APP_ENV=staging,NOTIFICATION_MODE=sandbox,ENABLE_GCP_METADATA_AUTH=true,FIREBASE_PROJECT_ID=bookandgo-staging,FIREBASE_PROJECT_NUMBER=596570814601,FIREBASE_DATABASE_ID=(default),OWNER_ADMIN_EMAIL=vladimirjoksimovic986@gmail.com,APP_URL=<STAGING_RUN_URL>,ALLOWED_ORIGINS=<STAGING_RUN_URL>,REQUIRE_SERVER_ROUTE_VERIFICATION=true,REQUIRE_TURNSTILE=false,REQUIRE_FIREBASE_APP_CHECK=false" \
-     --set-secrets="QUOTE_SIGNING_SECRET=QUOTE_SIGNING_SECRET:latest,QUEUE_ENCRYPTION_KEY=QUEUE_ENCRYPTION_KEY:latest,RATE_LIMIT_HASH_SALT=RATE_LIMIT_HASH_SALT:latest,GOOGLE_MAPS_SERVER_API_KEY=GOOGLE_MAPS_SERVER_API_KEY:latest"
+     --update-env-vars="APP_URL=<STAGING_RUN_URL>,ALLOWED_ORIGINS=<STAGING_RUN_URL>"
    ```
-   *(Napomena: `PUBLIC_SITE_URL` ostaviti prazno na staging-u; `server/runtimeConfig.ts` u `APP_ENV=staging` blokira `bookandgo.rs` u `PUBLIC_SITE_URL`, `APP_URL` i `ALLOWED_ORIGINS`, a `server/seoService.ts` + `src/App.tsx` forsiraju `noindex, nofollow, noarchive` i `Disallow: /`.)*
+2. Dodati hostname iz `<STAGING_RUN_URL>` u:
+   - **Firebase Console -> Authentication -> Settings -> Authorized domains**;
+   - **Google Cloud Console -> Credentials -> `VITE_GOOGLE_MAPS_API_KEY` HTTP referrers**.
 
 ---
 
-## 6. Obavezna Live Staging Smoke lista (nakon Cloud Run deploy-a)
+## 4. Kompletan 17-tačni Live Staging E2E Plan verifikacije
 
-- [ ] `GET <STAGING_URL>/api/health` -> HTTP 200, `appEnv: "staging"`
-- [ ] `GET <STAGING_URL>/robots.txt` -> `Disallow: /`, zaglavlje `X-Robots-Tag: noindex, nofollow` i HTML `<meta name="robots" content="noindex, nofollow, noarchive">` (očuvano i posle hidratacije / promene jezika)
-- [ ] Kalkulator cena (aktivni cenovnik 25 / 28 / 32 km + 75 RSD/km preko 32 km i do 3 dodatne stanice po +300 RSD) na SR, EN i RU
-- [ ] Kreiranje test rezervacije -> upis u `bookandgo-staging/(default)` sa `NOTIFICATION_MODE=sandbox` (0 stvarnih poruka klijentima)
-- [ ] Direktan anonimni REST `POST` na `/bookings` -> `403 PERMISSION_DENIED`
-- [ ] Admin Google Sign-In (`vladimirjoksimovic986@gmail.com`) -> 5 operativnih tabova (Pregled, Rezervacije, Klijenti, Notifikacije, Izveštaji), tačna granična kilometraža, Excel (XLSX) izvoz, direktan WhatsApp/Viber odgovor klijentu
-- [ ] Provera isključenog CMS-a: `GET /api/admin/cms` vraća `410 Gone` (`cmsDisabled: true`) i u Admin panelu nema CMS taba
-- [ ] WhatsApp i Viber dugmad/linkovi otvaraju tačne unapred popunjene poruke na desktop i mobilnom uređaju
+*Napomena: lokalni testovi (`verify-release-candidate.ts`) i CI testovi (GitHub Actions 11P) potvrđuju kod i lokalne/emulirane runtime-ove, ali NE zamenjuju sledećih 17 stvarnih staging provera nad živim GCP/Firebase/Google Maps servisima.*
+
+| # | Oblast provere | Očekivani rezultat | Konkretan dokaz uspeha |
+| --- | --- | --- | --- |
+| 1 | **Firebase Auth Google Sign-In** | Prijava na `<STAGING_RUN_URL>/admin` sa `vladimirjoksimovic986@gmail.com` uspeva; neovlašćen nalog dobija `403`. | Učitan Admin Dashboard bez greške u konzoli; drugi nalog odbijen. |
+| 2 | **Kreiranje i pregled rezervacije** | Korisnik kreira rezervaciju sa adrese do BEG i dobija `BG-XXXXXX` potvrdu. | HTTP `201`, prikazan ID `BG-XXXXXX`, vidljivo u Admin -> Rezervacije. |
+| 3 | **Server-side kalkulator i Google Routes API** | `POST /api/quote` poziva pravi Google Routes API preko `GOOGLE_MAPS_SERVER_API_KEY`. | Odgovor `200`, `distanceKm` iz Routes API-ja, `serverVerified: true`. |
+| 4 | **Provera zona i cenovnih granica** | Tačan obračun: `<=25 km = 2.500`, `>25–28 = 2.800`, `>28–32 = 3.300`, `>32 = 3.500 + 75/km`. | 4 test adrese (Z1, Z2, Z3, Z4+) daju tačne RSD/EUR iznose u UI i na serveru. |
+| 5 | **Dodatne stanice** | 1–3 dodatne stanice menjaju stvarnu rutu i dodaju `+300 RSD` po stanici; >3 odbijeno. | Zbir cena i redosled stanica tačni na mapi, u ponudi i u snimljenoj rezervaciji. |
+| 6 | **Quote token i rok važenja** | Izmena adrese/cene u zahtevu ili istekao/neispravan `quoteToken` biva odbijen (`400`). | Server odbija manipulisan payload; validan token prolazi. |
+| 7 | **Firestore čuvanje rezervacija** | Dokument upisan u `bookandgo-staging/(default)/bookings/BG-*` putem IAM SA; anonimni REST `POST` -> `403`. | Dokument vidljiv u Firestore Console; `curl -X POST` bez IAM-a vraća `403 PERMISSION_DENIED`. |
+| 8 | **Sprečavanje duplih rezervacija** | Ponovljen zahtev sa istim `idempotencyKey` vraća postojeći `BG-XXXXXX` bez duplikata. | Samo 1 dokument u `/bookings` i 1 ključ u `/booking_idempotency`. |
+| 9 | **Notification Queue** | Kreirana rezervacija atomski upisuje enkriptovan posao u `/notification_queue` (AES-256-GCM). | Dokument prisutan u `/notification_queue` bez plaintext PII, status `sent` u sandbox-u. |
+| 10 | **Sandbox obaveštenja** | `NOTIFICATION_MODE=sandbox` beleži simuliranu isporuku u `/booking_notifications`; 0 stvarnih poruka. | Nijedan stvarni email/WhatsApp/Viber nije poslat; Admin -> Notifikacije prikazuje sandbox status. |
+| 11 | **Admin login i operativne funkcije** | Svih 5 tabova rade (Pregled, Rezervacije, Klijenti, Notifikacije, Izveštaji); promena statusa upisuje `booking_history`; `/api/admin/cms/config` vraća `410`. | Status uspešno promenjen, zabeležen u `booking_history`, bez CMS taba, CMS API `410`. |
+| 12 | **XLSX izveštaji** | Izvoz izveštaja preuzima validan `.xlsx` fajl sa tačnim brojevima i kilometražom. | Fajl se otvara u Excel/LibreOffice bez upozorenja o oštećenju ili formula injection-u. |
+| 13 | **Rate limiting i fail-closed** | Prekoračenje limita na `/api/quote` ili `/api/bookings` vraća `429`; upisi idu u `/rate_limits` sa HMAC hash ključem. | HTTP `429` + `Retry-After`; u `/rate_limits` nema sirovih IP/telefona. |
+| 14 | **SR / EN / RU stranice** | `/`, `/en`, `/ru` otvaraju ispravne prevode, menjači jezika rade, cena i forma konzistentne. | HTTP `200`, tačan `<html lang>`, kompletan prevod sekcija i poslovne saradnje. |
+| 15 | **Robots, sitemap i SEO (staging)** | `GET /robots.txt` -> `Disallow: /`; `GET /sitemap.xml` -> `404` + `X-Robots-Tag: noindex`; HTML sadrži `noindex, nofollow, noarchive` i nakon hidratacije. | Provereno preko `curl -I` i u DevTools DOM-u posle promene jezika. |
+| 16 | **Mobilni prikaz, WhatsApp, Viber i Google Maps** | Provera na stvarnom telefonu (iOS/Android): nema horizontalnog scroll-a, mobilni meni radi, Maps Autocomplete + mapa rade, WhatsApp i Viber otvaraju popunjenu poruku. | Snimak/beleška uspešnog testa na fizičkom telefonu. |
+| 17 | **Health check, logovi i oporavak** | `GET /api/health` i `/healthz` vraćaju `200` (`appEnv: "staging"`); Cloud Logging ne sadrži tajne ni sirovi PII; greška Routes API-ja fail-closed ne ruši server. | HTTP `200` + čist Cloud Logging pregled bez izuzetaka/curenja tajni. |

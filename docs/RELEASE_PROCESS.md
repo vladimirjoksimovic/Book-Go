@@ -11,10 +11,10 @@ Ovaj dokument definiše standardni, ponovljivi i bezbedni postupak za razvoj, pr
 | Sposobnost | Google AI Studio okruženje | Računar vlasnika + Google Cloud / Firebase / Loopia |
 | --- | --- | --- |
 | Izmene koda, UI, backend, CMS, testovi | **DA (glavno mesto rada)** | Koristi se samo za čuvanje/deploy odobrene verzije |
-| TypeScript, ESLint, Vite build, esbuild server build, 18 automatizovanih testova | **DA (potvrđeno lokalno)** | **DA** |
+| TypeScript, ESLint, Vite build, esbuild server build, 23 automatizovane test skripte (28 Release Gate provera) | **DA (potvrđeno lokalno)** | **DA** |
 | Kreiranje verifikovane ZIP rezervne kopije + SHA-256 manifesta | **DA (`data/backups/`)** | **DA (obavezno preuzeti kopiju van kontejnera)** |
 | Trajna Git istorija u kontejneru | **NE GARANTUJE SE** (nema `.git`; AI Studio snapshot može resetovati kontejner) | **DA (AI Studio Export -> GitHub / lokalni ZIP)** |
-| Firebase Emulator Suite (`firestore.rules.test.ts`) | **NIJE POKRENUT** u ovom okruženju | **DA** (opciono lokalno uz `firebase emulators:start`) |
+| Firebase Emulator Suite (JDK 25) i Cloudflare `workerd` (Test A–E) | **NIJE POKRENUT LOKALNO** (nema JDK / CPU SIGILL u sandbox-u) | **DA** (automatizovano u GitHub Actions `.github/workflows/bookandgo-cloudflare-11p.yml` + lokalno) |
 | `firebase deploy --only firestore:rules` | **ZABRANJENO / NE RADI SE IZ AI STUDIJA** | **DA (ručno uz eksplicitni `--project`)** |
 | Cloud Run deploy (`staging` i `production`) | **NEMA `gcloud` / NEMA DIREKTNOG DEPLOY-A** | **DA (ručno nakon odobrenja i podešavanja tajni)** |
 | DNS / domen `bookandgo.rs` | **NEMA AUTOMATSKE VEZE SA DOMENOM** | **DA (Google Cloud Custom Domains + Loopia DNS)** |
